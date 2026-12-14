@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -20,14 +21,34 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@megajaya.co.id'],
             [
                 'name' => 'Admin HRD Mega Jaya',
-                'nik' => 'MJ-ADM-001',
+                'nik' => 'ADM482910',
                 'password' => Hash::make('password123'),
                 'must_change_password' => false,
                 'role' => User::ROLE_ADMIN_HRD,
-                'job_title' => 'Administrator HRD',
+                'job_title' => 'Admin HRD',
                 'department_id' => null,
                 'is_active' => true,
             ]
         );
+
+        // Daftar departemen standar
+        $departments = [
+            ['name' => 'Produksi', 'code' => 'PRD'],
+            ['name' => 'QC', 'code' => 'QCC'],
+            ['name' => 'Packing', 'code' => 'PCK'],
+            ['name' => 'Finishing', 'code' => 'FNS'],
+            ['name' => 'Teknisi', 'code' => 'TKN'],
+        ];
+
+        foreach ($departments as $dept) {
+            Department::firstOrCreate(
+                ['code' => $dept['code']],
+                [
+                    'name' => $dept['name'],
+                    'supervisor_id' => null,
+                    'is_active' => true,
+                ]
+            );
+        }
     }
 }

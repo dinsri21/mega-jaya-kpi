@@ -23,9 +23,36 @@ class User extends Authenticatable
     public const ROLE_LABELS = [
         self::ROLE_ADMIN_HRD => 'Admin HRD',
         self::ROLE_MANAGER_HRD => 'Manager HRD',
-        self::ROLE_SUPERVISOR => 'Supervisor',
+        self::ROLE_SUPERVISOR => 'SPV',
         self::ROLE_KARYAWAN => 'Karyawan',
     ];
+
+    public static function defaultJobTitleForRole(string $role): string
+    {
+        return self::ROLE_LABELS[$role] ?? 'Karyawan';
+    }
+
+    public static function generateEmployeeId(?Department $department, string $role): string
+    {
+        if ($department) {
+            $cleanCode = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $department->code));
+            $prefix = str_pad(substr($cleanCode, 0, 3), 3, 'X');
+        } else {
+            $prefix = match ($role) {
+                self::ROLE_ADMIN_HRD => 'ADM',
+                self::ROLE_MANAGER_HRD => 'MGR',
+                self::ROLE_SUPERVISOR => 'SPV',
+                default => 'KRY',
+            };
+        }
+
+        do {
+            $number = random_int(100000, 999999);
+            $candidate = sprintf('%s%06d', $prefix, $number);
+        } while (self::where('nik', $candidate)->exists());
+
+        return $candidate;
+    }
 
     protected $fillable = [
         'name',

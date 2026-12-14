@@ -6,14 +6,14 @@
     <div>
       <p class="page-eyebrow">PROFIL & RIWAYAT PENILAIAN</p>
       <h1 class="page-title">{{ $employee->name }}</h1>
-      <p class="page-subtitle">{{ $employee->nik }} · {{ $employee->job_title }} · {{ $employee->department?->name ?? 'Tanpa Departemen' }}</p>
+      <p class="page-subtitle">Nomor ID: {{ $employee->nik }} · {{ $employee->department?->name ?? 'Tanpa Departemen' }}</p>
     </div>
     <a href="{{ url()->previous() }}" class="btn btn-outline">← Kembali</a>
   </div>
 
   <div class="stats-grid">
     <div class="stat-card">
-      <p class="text-xs text-muted">Surel Perusahaan</p>
+      <p class="text-xs text-muted">Email</p>
       <p class="font-semibold" style="margin-top: 6px;">{{ $employee->email }}</p>
     </div>
     <div class="stat-card">
@@ -21,7 +21,7 @@
       <p class="font-semibold" style="margin-top: 6px;">{{ $employee->role_label }}</p>
     </div>
     <div class="stat-card">
-      <p class="text-xs text-muted">Supervisor Penilai Saat Ini</p>
+      <p class="text-xs text-muted">SPV Penilai Saat Ini</p>
       <p class="font-semibold" style="margin-top: 6px;">{{ $employee->department?->supervisor?->name ?? '—' }}</p>
     </div>
   </div>
@@ -38,7 +38,7 @@
           <thead>
             <tr>
               <th>Periode</th>
-              <th>Supervisor Penilai</th>
+              <th>SPV Penilai</th>
               <th>Nilai Akhir (0–100)</th>
               <th>Kategori</th>
               <th>Aksi</th>

@@ -32,30 +32,43 @@ class DepartmentController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:departments,name'],
             'code' => ['required', 'string', 'max:20', 'unique:departments,code'],
-            'supervisor_id' => ['required', 'exists:users,id'],
-        ], [
-            'supervisor_id.required' => 'Supervisor aktif wajib ditetapkan untuk departemen baru.',
+            'supervisor_id' => ['nullable', 'exists:users,id'],
         ]);
 
-        $supervisor = User::findOrFail($validated['supervisor_id']);
-        if ($supervisor->role !== User::ROLE_SUPERVISOR) {
-            return back()->withErrors(['supervisor_id' => 'Pengguna yang dipilih harus memiliki role Supervisor.'])->withInput();
-        }
+        $supervisor = null;
+        if (! empty($validated['supervisor_id'])) {
+            $supervisor = User::findOrFail($validated['supervisor_id']);
+            if ($supervisor->role !== User::ROLE_SUPERVISOR) {
+                return back()->withErrors(['supervisor_id' => 'Pengguna yang dipilih harus memiliki role SPV.'])->withInput();
+            }
 
-        // Pastikan 1 supervisor hanya memegang 1 departemen aktif (PRD 5.3 & 7.2)
-        Department::where('supervisor_id', $supervisor->id)->update(['supervisor_id' => null]);
+            // Pastikan 1 SPV hanya memegang 1 departemen aktif (PRD 5.3 & 7.2)
+            Department::where('supervisor_id', $supervisor->id)->update(['supervisor_id' => null]);
+        }
 
         $department = Department::create([
             'name' => trim($validated['name']),
             'code' => strtoupper(trim($validated['code'])),
-            'supervisor_id' => $supervisor->id,
+            'supervisor_id' => $supervisor?->id,
             'is_active' => true,
         ]);
 
-        $supervisor->update(['department_id' => $department->id]);
+        if ($supervisor) {
+            $supervisor->update(['department_id' => $department->id]);
+        }
 
         return redirect()->route('departments.index')
             ->with('status', "Departemen {$department->name} berhasil ditambahkan.");
+    }
+
+    public function edit(Department $department): View
+    {
+        $supervisors = User::where('role', User::ROLE_SUPERVISOR)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('departments.edit', compact('department', 'supervisors'));
     }
 
     public function update(Request $request, Department $department): RedirectResponse
@@ -63,27 +76,32 @@ class DepartmentController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:departments,name,' . $department->id],
             'code' => ['required', 'string', 'max:20', 'unique:departments,code,' . $department->id],
-            'supervisor_id' => ['required', 'exists:users,id'],
+            'supervisor_id' => ['nullable', 'exists:users,id'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $supervisor = User::findOrFail($validated['supervisor_id']);
-        if ($supervisor->role !== User::ROLE_SUPERVISOR) {
-            return back()->withErrors(['supervisor_id' => 'Pengguna yang dipilih harus memiliki role Supervisor.']);
-        }
+        $supervisor = null;
+        if (! empty($validated['supervisor_id'])) {
+            $supervisor = User::findOrFail($validated['supervisor_id']);
+            if ($supervisor->role !== User::ROLE_SUPERVISOR) {
+                return back()->withErrors(['supervisor_id' => 'Pengguna yang dipilih harus memiliki role SPV.']);
+            }
 
-        Department::where('supervisor_id', $supervisor->id)
-            ->where('id', '!=', $department->id)
-            ->update(['supervisor_id' => null]);
+            Department::where('supervisor_id', $supervisor->id)
+                ->where('id', '!=', $department->id)
+                ->update(['supervisor_id' => null]);
+        }
 
         $department->update([
             'name' => trim($validated['name']),
             'code' => strtoupper(trim($validated['code'])),
-            'supervisor_id' => $supervisor->id,
+            'supervisor_id' => $supervisor?->id,
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        $supervisor->update(['department_id' => $department->id]);
+        if ($supervisor) {
+            $supervisor->update(['department_id' => $department->id]);
+        }
 
         return redirect()->route('departments.index')
             ->with('status', "Departemen {$department->name} berhasil diperbarui.");

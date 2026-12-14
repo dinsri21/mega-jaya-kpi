@@ -20,22 +20,22 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'nik' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        $credentials['email'] = strtolower(trim($credentials['email']));
+        $credentials['nik'] = strtoupper(trim($credentials['nik']));
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Surel perusahaan atau password tidak sesuai.']);
+                ->withInput($request->only('nik'))
+                ->withErrors(['nik' => 'Nomor ID atau password tidak sesuai.']);
         }
 
         $user = Auth::user();
         if (! $user->is_active) {
             Auth::logout();
-            return back()->withErrors(['email' => 'Akun Anda tidak aktif. Hubungi Admin HRD.']);
+            return back()->withErrors(['nik' => 'Akun Anda tidak aktif. Hubungi Admin HRD.']);
         }
 
         $request->session()->regenerate();
@@ -69,8 +69,8 @@ class AuthController extends Controller
         $status = Password::sendResetLink(['email' => strtolower(trim($request->email))]);
 
         return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', 'Tautan pengaturan ulang password telah dikirim ke surel perusahaan Anda.')
-            : back()->withErrors(['email' => 'Surel perusahaan tidak terdaftar dalam sistem.']);
+            ? back()->with('status', 'Tautan pengaturan ulang password telah dikirim ke email Anda.')
+            : back()->withErrors(['email' => 'Email tidak terdaftar dalam sistem.']);
     }
 
     public function showResetPassword(Request $request, string $token): View

@@ -26,25 +26,30 @@ class MegaJayaKpiTest extends TestCase
     {
         $this->assertEquals(5, KpiIndicator::count());
         $this->assertEquals(100, KpiIndicator::sum('weight'));
+        $this->assertEquals(5, Department::count());
+        $this->assertNotNull(Department::where('code', 'PRD')->first());
+        $this->assertNotNull(Department::where('code', 'QCC')->first());
+        $this->assertNotNull(Department::where('code', 'PCK')->first());
+        $this->assertNotNull(Department::where('code', 'FNS')->first());
+        $this->assertNotNull(Department::where('code', 'TKN')->first());
     }
 
     public function test_full_prd_workflow_from_department_to_assessment_and_exports(): void
     {
-        $admin = User::where('email', 'admin@megajaya.co.id')->firstOrFail();
+        $admin = User::where('nik', 'ADM482910')->firstOrFail();
 
-        // 1. Admin HRD membuat akun Supervisor dan Manager HRD
+        // 1. Admin HRD membuat akun SPV (Nomor ID otomatis SPV + 6 angka unik)
         $this->actingAs($admin)->post(route('employees.store'), [
             'name' => 'Budi Santoso',
-            'nik' => 'MJ-SUP-01',
             'email' => 'budi.sup@megajaya.co.id',
-            'job_title' => 'Supervisor Operasional',
             'role' => 'supervisor',
         ])->assertRedirect(route('employees.index'));
 
         $supervisor = User::where('email', 'budi.sup@megajaya.co.id')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^SPV\d{6}$/', $supervisor->nik);
         $this->assertTrue($supervisor->must_change_password);
 
-        // 2. Admin HRD membuat Departemen dengan 1 Supervisor aktif
+        // 2. Admin HRD membuat Departemen dengan 1 SPV aktif
         $this->actingAs($admin)->post(route('departments.store'), [
             'name' => 'Operasional',
             'code' => 'OPR',
@@ -54,12 +59,10 @@ class MegaJayaKpiTest extends TestCase
         $department = Department::where('code', 'OPR')->firstOrFail();
         $this->assertEquals($supervisor->id, $department->supervisor_id);
 
-        // 3. Admin HRD membuat Karyawan di departemen Operasional (tanpa password)
+        // 3. Admin HRD membuat Karyawan di departemen Operasional (Nomor ID otomatis OPR001)
         $response = $this->actingAs($admin)->post(route('employees.store'), [
             'name' => 'Aditya Pratama',
-            'nik' => 'MJ-021',
             'email' => 'aditya@megajaya.co.id',
-            'job_title' => 'Staf Operasional',
             'role' => 'karyawan',
             'department_id' => $department->id,
         ]);
@@ -68,12 +71,13 @@ class MegaJayaKpiTest extends TestCase
         $tempPassword = session('temp_account')['password'];
 
         $employee = User::where('email', 'aditya@megajaya.co.id')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^OPR\d{6}$/', $employee->nik);
         $this->assertTrue($employee->must_change_password);
 
-        // 4. Karyawan login pertama kali -> wajib ganti password sementara
+        // 4. Karyawan login pertama kali pakai Nomor ID -> wajib ganti password sementara
         $this->post('/logout');
         $this->post('/login', [
-            'email' => 'aditya@megajaya.co.id',
+            'nik' => $employee->nik,
             'password' => $tempPassword,
         ])->assertRedirect(route('password.change'));
 

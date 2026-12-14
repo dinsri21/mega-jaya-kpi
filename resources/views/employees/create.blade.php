@@ -22,29 +22,24 @@
 
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label" for="nik">NIK</label>
-          <input type="text" id="nik" name="nik" class="form-control" value="{{ old('nik') }}" required placeholder="Contoh: MJ-021">
+          <label class="form-label" for="nik">Nomor ID (Opsional / Otomatis)</label>
+          <input type="text" id="nik" name="nik" class="form-control" value="{{ old('nik') }}" placeholder="Otomatis 9 digit (misal: PRD482910)" maxlength="9" style="text-transform: uppercase;">
+          <p class="text-xs text-muted" style="margin-top: 4px;">Kosongkan untuk generate otomatis 3 kode departemen + 6 angka unik.</p>
         </div>
         <div class="form-group">
-          <label class="form-label" for="email">Surel Perusahaan</label>
+          <label class="form-label" for="email">Email</label>
           <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" required placeholder="nama@megajaya.co.id">
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="form-group">
-          <label class="form-label" for="job_title">Jabatan</label>
-          <input type="text" id="job_title" name="job_title" class="form-control" value="{{ old('job_title') }}" required placeholder="Contoh: Staf Operasional">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="role">Role Pengguna</label>
-          <select id="role" name="role" class="form-control" required onchange="syncSupervisorField()">
-            <option value="karyawan" {{ old('role', 'karyawan') === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
-            <option value="supervisor" {{ old('role') === 'supervisor' ? 'selected' : '' }}>Supervisor</option>
-            <option value="manager_hrd" {{ old('role') === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
-            <option value="admin_hrd" {{ old('role') === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
-          </select>
-        </div>
+      <div class="form-group">
+        <label class="form-label" for="role">Role Pengguna</label>
+        <select id="role" name="role" class="form-control" required onchange="syncSupervisorField()">
+          <option value="karyawan" {{ old('role', 'karyawan') === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
+          <option value="supervisor" {{ old('role') === 'supervisor' ? 'selected' : '' }}>SPV</option>
+          <option value="manager_hrd" {{ old('role') === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
+          <option value="admin_hrd" {{ old('role') === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
+        </select>
       </div>
 
       <div class="form-group" id="department-wrapper">
@@ -55,17 +50,17 @@
             <option value="{{ $dept->id }}"
                     data-supervisor="{{ $dept->supervisor?->name ?? '' }}"
                     {{ (string) old('department_id') === (string) $dept->id ? 'selected' : '' }}>
-              {{ $dept->name }} ({{ $dept->code }}) {{ $dept->supervisor ? '' : '— [Belum ada Supervisor]' }}
+              {{ $dept->name }} ({{ $dept->code }}) {{ $dept->supervisor ? '' : '— [Belum ada SPV]' }}
             </option>
           @endforeach
         </select>
-        <p class="text-xs text-muted" style="margin-top: 4px;">Departemen baru harus memiliki Supervisor aktif di menu Kelola Departemen sebelum digunakan untuk Karyawan.</p>
+        <p class="text-xs text-muted" style="margin-top: 4px;">Departemen baru harus memiliki SPV aktif di menu Kelola Departemen sebelum digunakan untuk Karyawan.</p>
       </div>
 
-      <!-- PRD 11.3: Kolom Supervisor Penilai otomatis untuk role Karyawan, disembunyikan untuk role lain -->
+      <!-- PRD 11.3: Kolom SPV Penilai otomatis untuk role Karyawan, disembunyikan untuk role lain -->
       <div class="form-group" id="supervisor-auto-wrapper">
-        <label class="form-label" for="supervisor_preview">Supervisor Penilai (Otomatis)</label>
-        <input type="text" id="supervisor_preview" class="form-control" readonly placeholder="Pilih departemen untuk menampilkan Supervisor Penilai">
+        <label class="form-label" for="supervisor_preview">SPV Penilai (Otomatis)</label>
+        <input type="text" id="supervisor_preview" class="form-control" readonly placeholder="Pilih departemen untuk menampilkan SPV Penilai">
       </div>
 
       <div style="display: flex; gap: 12px; margin-top: 24px;">
@@ -88,7 +83,7 @@
       supWrapper.classList.remove('hidden');
       const selectedOpt = deptSelect.options[deptSelect.selectedIndex];
       const supName = selectedOpt ? selectedOpt.getAttribute('data-supervisor') : '';
-      supPreview.value = supName ? supName : (deptSelect.value ? 'Belum ada Supervisor aktif pada departemen ini' : '');
+      supPreview.value = supName ? supName : (deptSelect.value ? 'Belum ada SPV aktif pada departemen ini' : '');
     } else {
       supWrapper.classList.add('hidden');
       supPreview.value = '';

@@ -22,29 +22,23 @@
 
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label" for="nik">NIK</label>
-          <input type="text" id="nik" name="nik" class="form-control" value="{{ old('nik', $employee->nik) }}" required>
+          <label class="form-label" for="nik">Nomor ID</label>
+          <input type="text" id="nik" name="nik" class="form-control" value="{{ old('nik', $employee->nik) }}" required style="text-transform: uppercase;">
         </div>
         <div class="form-group">
-          <label class="form-label" for="email">Surel Perusahaan</label>
+          <label class="form-label" for="email">Email</label>
           <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $employee->email) }}" required>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="form-group">
-          <label class="form-label" for="job_title">Jabatan</label>
-          <input type="text" id="job_title" name="job_title" class="form-control" value="{{ old('job_title', $employee->job_title) }}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="role">Role Pengguna</label>
-          <select id="role" name="role" class="form-control" required onchange="syncSupervisorField()">
-            <option value="karyawan" {{ old('role', $employee->role) === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
-            <option value="supervisor" {{ old('role', $employee->role) === 'supervisor' ? 'selected' : '' }}>Supervisor</option>
-            <option value="manager_hrd" {{ old('role', $employee->role) === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
-            <option value="admin_hrd" {{ old('role', $employee->role) === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
-          </select>
-        </div>
+      <div class="form-group">
+        <label class="form-label" for="role">Role Pengguna</label>
+        <select id="role" name="role" class="form-control" required onchange="syncSupervisorField()">
+          <option value="karyawan" {{ old('role', $employee->role) === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
+          <option value="supervisor" {{ old('role', $employee->role) === 'supervisor' ? 'selected' : '' }}>SPV</option>
+          <option value="manager_hrd" {{ old('role', $employee->role) === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
+          <option value="admin_hrd" {{ old('role', $employee->role) === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
+        </select>
       </div>
 
       <div class="form-group">
@@ -62,7 +56,7 @@
       </div>
 
       <div class="form-group" id="supervisor-auto-wrapper">
-        <label class="form-label" for="supervisor_preview">Supervisor Penilai (Otomatis)</label>
+        <label class="form-label" for="supervisor_preview">SPV Penilai (Otomatis)</label>
         <input type="text" id="supervisor_preview" class="form-control" readonly>
       </div>
 
@@ -93,7 +87,7 @@
       supWrapper.classList.remove('hidden');
       const selectedOpt = deptSelect.options[deptSelect.selectedIndex];
       const supName = selectedOpt ? selectedOpt.getAttribute('data-supervisor') : '';
-      supPreview.value = supName ? supName : (deptSelect.value ? 'Belum ada Supervisor aktif' : '');
+      supPreview.value = supName ? supName : (deptSelect.value ? 'Belum ada SPV aktif' : '');
     } else {
       supWrapper.classList.add('hidden');
       supPreview.value = '';

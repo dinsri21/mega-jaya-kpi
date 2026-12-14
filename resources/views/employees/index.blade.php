@@ -6,7 +6,7 @@
     <div>
       <p class="page-eyebrow">DATA INDUK</p>
       <h1 class="page-title">Data Karyawan & Akun</h1>
-      <p class="page-subtitle">Kelola identitas karyawan, role akses, departemen, dan supervisor penilai otomatis.</p>
+      <p class="page-subtitle">Kelola identitas karyawan, role akses, departemen, dan SPV penilai otomatis.</p>
     </div>
     @if(auth()->user()->hasRole('admin_hrd'))
       <a href="{{ route('employees.create') }}" class="btn btn-primary">+ Tambah Karyawan</a>
@@ -15,7 +15,7 @@
 
   <div class="card">
     <form method="GET" action="{{ route('employees.index') }}" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-      <input type="text" name="search" value="{{ $search }}" class="form-control" style="max-width: 280px;" placeholder="Cari nama, NIK, atau surel...">
+      <input type="text" name="search" value="{{ $search }}" class="form-control" style="max-width: 280px;" placeholder="Cari nama, Nomor ID, atau email...">
       <select name="department_id" class="form-control" style="max-width: 200px;" onchange="this.form.submit()">
         <option value="">Semua Departemen</option>
         @foreach($departments as $dept)
@@ -26,7 +26,7 @@
         <option value="">Semua Role</option>
         <option value="admin_hrd" {{ $roleFilter === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
         <option value="manager_hrd" {{ $roleFilter === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
-        <option value="supervisor" {{ $roleFilter === 'supervisor' ? 'selected' : '' }}>Supervisor</option>
+        <option value="supervisor" {{ $roleFilter === 'supervisor' ? 'selected' : '' }}>SPV</option>
         <option value="karyawan" {{ $roleFilter === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
       </select>
       <button type="submit" class="btn btn-outline">Cari</button>
@@ -43,10 +43,10 @@
           <thead>
             <tr>
               <th>Nama Karyawan</th>
-              <th>NIK</th>
-              <th>Surel Perusahaan</th>
+              <th>Nomor ID</th>
+              <th>Email</th>
               <th>Departemen</th>
-              <th>Supervisor Penilai</th>
+              <th>SPV Penilai</th>
               <th>Role</th>
               <th>Aksi</th>
             </tr>
@@ -56,7 +56,6 @@
               <tr>
                 <td>
                   <a href="{{ route('employees.show', $emp) }}" class="font-bold" style="text-decoration: underline;">{{ $emp->name }}</a>
-                  <div class="text-xs text-muted">{{ $emp->job_title }}</div>
                 </td>
                 <td>{{ $emp->nik }}</td>
                 <td>{{ $emp->email }}</td>

@@ -54,45 +54,49 @@ class EmployeeController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'nik' => ['required', 'string', 'max:50', 'unique:users,nik'],
+            'nik' => ['nullable', 'string', 'max:50', 'unique:users,nik'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'job_title' => ['required', 'string', 'max:255'],
             'role' => ['required', 'in:admin_hrd,manager_hrd,supervisor,karyawan'],
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
 
         $departmentId = ! empty($validated['department_id']) ? $validated['department_id'] : null;
+        $dept = $departmentId ? Department::find($departmentId) : null;
 
-        // PRD 6.3 & 7.2: Karyawan wajib masuk departemen yang memiliki Supervisor aktif
+        // PRD 6.3 & 7.2: Karyawan wajib masuk departemen yang memiliki SPV aktif
         if ($validated['role'] === User::ROLE_KARYAWAN) {
             if (! $departmentId) {
                 return back()->withErrors(['department_id' => 'Departemen wajib dipilih untuk role Karyawan.'])->withInput();
             }
-            $dept = Department::find($departmentId);
             if (! $dept || ! $dept->supervisor_id) {
-                return back()->withErrors(['department_id' => 'Departemen tersebut belum memiliki Supervisor aktif. Tetapkan Supervisor di menu Kelola Departemen terlebih dahulu.'])->withInput();
+                return back()->withErrors(['department_id' => 'Departemen tersebut belum memiliki SPV aktif. Tetapkan SPV di menu Kelola Departemen terlebih dahulu.'])->withInput();
             }
         }
+
+        $nik = ! empty($validated['nik'])
+            ? strtoupper(trim($validated['nik']))
+            : User::generateEmployeeId($dept, $validated['role']);
 
         // Password default sementara untuk akun baru
         $tempPassword = 'password123';
 
         $user = User::create([
             'name' => trim($validated['name']),
-            'nik' => strtoupper(trim($validated['nik'])),
+            'nik' => $nik,
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($tempPassword),
             'must_change_password' => true,
             'role' => $validated['role'],
-            'job_title' => trim($validated['job_title']),
+            'job_title' => User::defaultJobTitleForRole($validated['role']),
             'department_id' => $departmentId,
             'is_active' => true,
         ]);
 
         return redirect()->route('employees.index')
-            ->with('status', "Akun {$user->name} ({$user->email}) berhasil dibuat.")
+            ->with('status', "Akun {$user->name} ({$user->nik}) berhasil dibuat.")
             ->with('temp_account', [
                 'name' => $user->name,
+                'nik' => $user->nik,
                 'email' => $user->email,
                 'password' => $tempPassword,
             ]);
@@ -126,7 +130,6 @@ class EmployeeController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['required', 'string', 'max:50', 'unique:users,nik,' . $employee->id],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $employee->id],
-            'job_title' => ['required', 'string', 'max:255'],
             'role' => ['required', 'in:admin_hrd,manager_hrd,supervisor,karyawan'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'is_active' => ['nullable', 'boolean'],
@@ -140,7 +143,7 @@ class EmployeeController extends Controller
             }
             $dept = Department::find($departmentId);
             if (! $dept || ! $dept->supervisor_id) {
-                return back()->withErrors(['department_id' => 'Departemen tersebut belum memiliki Supervisor aktif.'])->withInput();
+                return back()->withErrors(['department_id' => 'Departemen tersebut belum memiliki SPV aktif.'])->withInput();
             }
         }
 
@@ -148,7 +151,7 @@ class EmployeeController extends Controller
             'name' => trim($validated['name']),
             'nik' => strtoupper(trim($validated['nik'])),
             'email' => strtolower(trim($validated['email'])),
-            'job_title' => trim($validated['job_title']),
+            'job_title' => User::defaultJobTitleForRole($validated['role']),
             'role' => $validated['role'],
             'department_id' => $departmentId,
             'is_active' => $request->boolean('is_active', true),

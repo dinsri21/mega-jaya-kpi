@@ -6,7 +6,7 @@
     <div>
       <p class="page-eyebrow">DETAIL DEPARTEMEN · {{ $department->code }}</p>
       <h1 class="page-title">{{ $department->name }}</h1>
-      <p class="page-subtitle">Supervisor Aktif: <strong>{{ $department->supervisor?->name ?? 'Belum ditetapkan' }}</strong></p>
+      <p class="page-subtitle">SPV Aktif: <strong>{{ $department->supervisor?->name ?? 'Belum ditetapkan' }}</strong></p>
     </div>
     <a href="{{ route('dashboard') }}" class="btn btn-outline">← Kembali ke Dashboard</a>
   </div>
@@ -23,7 +23,7 @@
       <p class="text-xs text-muted">Skala 0–100</p>
     </div>
     <div class="stat-card">
-      <p class="text-xs text-muted">Supervisor Penilai</p>
+      <p class="text-xs text-muted">SPV Penilai</p>
       <p class="stat-value" style="font-size: 20px;">{{ $department->supervisor?->name ?? '—' }}</p>
       <p class="text-xs text-muted">Penanggung jawab departemen</p>
     </div>
@@ -55,8 +55,7 @@
           <thead>
             <tr>
               <th>Nama Karyawan</th>
-              <th>NIK</th>
-              <th>Jabatan</th>
+              <th>Nomor ID</th>
               <th>Nilai Terakhir</th>
               <th>Kategori</th>
               <th>Aksi</th>
@@ -69,7 +68,6 @@
                   <a href="{{ route('employees.show', $emp) }}" class="font-bold" style="text-decoration: underline;">{{ $emp->name }}</a>
                 </td>
                 <td>{{ $emp->nik }}</td>
-                <td>{{ $emp->job_title }}</td>
                 <td>
                   @if($emp->latest_assessment)
                     <strong>{{ number_format($emp->latest_assessment->final_score, 1) }}</strong> / 100

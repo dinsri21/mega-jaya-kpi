@@ -86,7 +86,7 @@
         <span class="badge">{{ $currentUser->role_label }}</span>
         <div class="user-badge-meta">
           <p class="text-sm font-semibold">{{ $currentUser->name }}</p>
-          <p class="text-xs text-muted">{{ $currentUser->job_title }}</p>
+          <p class="text-xs text-muted">{{ $currentUser->nik }}</p>
         </div>
       </div>
     </header>
@@ -133,7 +133,7 @@
         @php $ta = session('temp_account'); @endphp
         <div class="alert alert-warning">
           <strong>Informasi Akun & Password Sementara (Harap Dicatat / Diberikan ke Karyawan):</strong><br>
-          Nama: <strong>{{ $ta['name'] }}</strong> | Surel: <strong>{{ $ta['email'] }}</strong> |
+          Nama: <strong>{{ $ta['name'] }}</strong> | Nomor ID: <strong>{{ $ta['nik'] ?? '-' }}</strong> | Email: <strong>{{ $ta['email'] }}</strong> |
           Password Sementara: <code style="background:#fff; padding:2px 6px; border-radius:4px; font-weight:700;">{{ $ta['password'] }}</code><br>
           <span class="text-xs">Karyawan wajib mengganti password sementara ini saat login pertama kali.</span>
         </div>
