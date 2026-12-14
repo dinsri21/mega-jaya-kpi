@@ -64,6 +64,7 @@ class User extends Authenticatable
         'job_title',
         'department_id',
         'is_active',
+        'resigned_at',
     ];
 
     protected $hidden = [
@@ -78,6 +79,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
+            'resigned_at' => 'date',
         ];
     }
 
@@ -99,6 +101,16 @@ class User extends Authenticatable
     public function givenAssessments(): HasMany
     {
         return $this->hasMany(Assessment::class, 'supervisor_id');
+    }
+
+    public function warningLetters(): HasMany
+    {
+        return $this->hasMany(WarningLetter::class, 'employee_id');
+    }
+
+    public function issuedWarningLetters(): HasMany
+    {
+        return $this->hasMany(WarningLetter::class, 'supervisor_id');
     }
 
     public function getRoleLabelAttribute(): string

@@ -81,6 +81,10 @@ class AssessmentController extends Controller
             abort(403, 'Anda hanya dapat menilai karyawan pada departemen yang menjadi tanggung jawab Anda.');
         }
 
+        if (! $employee->is_active) {
+            abort(403, 'Karyawan yang sudah nonaktif/resign tidak dapat dinilai.');
+        }
+
         $indicators = KpiIndicator::orderBy('sort_order')->get();
         $guidelines = KpiIndicator::SCORE_GUIDELINES;
 
@@ -118,6 +122,10 @@ class AssessmentController extends Controller
 
         if (! $department || $employee->department_id !== $department->id || $employee->role !== User::ROLE_KARYAWAN) {
             abort(403, 'Anda tidak berwenang menilai karyawan ini.');
+        }
+
+        if (! $employee->is_active) {
+            return back()->withErrors(['error' => 'Karyawan yang sudah nonaktif/resign tidak dapat dinilai.']);
         }
 
         $indicators = KpiIndicator::orderBy('sort_order')->get();
@@ -283,14 +291,6 @@ class AssessmentController extends Controller
         $selectedPeriod = $periodId ? $periods->firstWhere('id', (int) $periodId) : null;
         $selectedDepartment = $departmentId ? $departments->firstWhere('id', (int) $departmentId) : null;
 
-        $employeesQuery = User::with(['department.supervisor'])
-            ->where('role', User::ROLE_KARYAWAN)
-            ->where('is_active', true)
-            ->when($departmentId, fn ($q) => $q->where('department_id', (int) $departmentId))
-            ->orderBy('name');
-
-        $employees = $employeesQuery->get();
-
         $assessmentsMap = collect();
         if ($selectedPeriod) {
             $assessmentsMap = Assessment::with(['supervisor', 'department', 'period'])
@@ -299,6 +299,21 @@ class AssessmentController extends Controller
                 ->get()
                 ->keyBy('employee_id');
         }
+
+        $assessedEmployeeIds = $assessmentsMap->keys()->all();
+
+        $employeesQuery = User::with(['department.supervisor'])
+            ->where('role', User::ROLE_KARYAWAN)
+            ->where(function ($q) use ($assessedEmployeeIds) {
+                $q->where('is_active', true);
+                if (! empty($assessedEmployeeIds)) {
+                    $q->orWhereIn('id', $assessedEmployeeIds);
+                }
+            })
+            ->when($departmentId, fn ($q) => $q->where('department_id', (int) $departmentId))
+            ->orderBy('name');
+
+        $employees = $employeesQuery->get();
 
         $rows = $employees->map(function ($emp) use ($assessmentsMap, $selectedPeriod) {
             $assessment = $assessmentsMap->get($emp->id);

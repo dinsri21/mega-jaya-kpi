@@ -52,6 +52,8 @@
       @if($currentUser->hasRole('karyawan'))
         <a href="{{ route('assessments.my-results') }}" class="nav-link {{ request()->routeIs('assessments.my-results', 'assessments.detail') ? 'active' : '' }}">Hasil Penilaian Saya</a>
       @endif
+
+      <a href="{{ route('warning-letters.index') }}" class="nav-link {{ request()->routeIs('warning-letters.*') ? 'active' : '' }}">Surat Peringatan</a>
     </nav>
 
     <div class="sidebar-period-card">
@@ -108,8 +110,9 @@
         <a href="{{ route('assessments.recap') }}" class="mobile-nav-btn {{ request()->routeIs('assessments.recap') ? 'active' : '' }}">Rekap</a>
       @endif
       @if($currentUser->hasRole('karyawan'))
-        <a href="{{ route('assessments.my-results') }}" class="mobile-nav-btn {{ request()->routeIs('assessments.my-results') ? 'active' : '' }}">Hasil Saya</a>
+        <a href="{{ route('assessments.my-results') }}" class="mobile-nav-btn {{ request()->routeIs('assessments.my-results', 'assessments.detail') ? 'active' : '' }}">Hasil Saya</a>
       @endif
+      <a href="{{ route('warning-letters.index') }}" class="mobile-nav-btn {{ request()->routeIs('warning-letters.*') ? 'active' : '' }}">SP</a>
     </div>
 
     <main class="page-container">

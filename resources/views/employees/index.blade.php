@@ -29,6 +29,11 @@
         <option value="supervisor" {{ $roleFilter === 'supervisor' ? 'selected' : '' }}>SPV</option>
         <option value="karyawan" {{ $roleFilter === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
       </select>
+      <select name="status" class="form-control" style="max-width: 190px;" onchange="this.form.submit()">
+        <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>Karyawan Aktif</option>
+        <option value="inactive" {{ $statusFilter === 'inactive' ? 'selected' : '' }}>Nonaktif / Resign</option>
+        <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>Semua Status</option>
+      </select>
       <button type="submit" class="btn btn-outline">Cari</button>
     </form>
 
@@ -56,6 +61,11 @@
               <tr>
                 <td>
                   <a href="{{ route('employees.show', $emp) }}" class="font-bold" style="text-decoration: underline;">{{ $emp->name }}</a>
+                  @if(!$emp->is_active)
+                    <span class="badge" style="margin-left: 6px; background: #fee2e2; color: #991b1b;">
+                      Nonaktif{{ $emp->resigned_at ? ' (' . $emp->resigned_at->format('d/m/Y') . ')' : '' }}
+                    </span>
+                  @endif
                 </td>
                 <td>{{ $emp->nik }}</td>
                 <td>{{ $emp->email }}</td>
@@ -74,10 +84,16 @@
                     @if(auth()->user()->hasRole('admin_hrd'))
                       <a href="{{ route('employees.edit', $emp) }}" class="btn btn-outline btn-sm">Ubah</a>
                       @if(auth()->id() !== $emp->id)
-                        <form action="{{ route('employees.destroy', $emp) }}" method="POST" onsubmit="return confirm('Hapus data {{ $emp->name }}?')">
+                        @if($emp->is_active)
+                          <form action="{{ route('employees.deactivate', $emp) }}" method="POST" onsubmit="return confirm('Nonaktifkan {{ $emp->name }} (resign)? Akun disembunyikan, namun riwayat penilaian tetap tersimpan.')">
+                            @csrf
+                            <button type="submit" class="btn btn-outline btn-sm" style="border-color: #d97706; color: #b45309;">Nonaktifkan</button>
+                          </form>
+                        @endif
+                        <form action="{{ route('employees.destroy', $emp) }}" method="POST" onsubmit="return confirm('HAPUS PERMANEN {{ $emp->name }}? Seluruh riwayat penilaian dan data terkait akan ikut terhapus permanen!')">
                           @csrf
                           @method('DELETE')
-                          <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                          <button type="submit" class="btn btn-danger btn-sm">Hapus Permanen</button>
                         </form>
                       @endif
                     @endif

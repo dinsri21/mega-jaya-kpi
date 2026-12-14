@@ -7,6 +7,7 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\KpiIndicatorController;
 use App\Http\Controllers\PeriodController;
+use App\Http\Controllers\WarningLetterController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -50,6 +51,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
         Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::post('/employees/{employee}/deactivate', [EmployeeController::class, 'deactivate'])->name('employees.deactivate');
         Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
 
         Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
@@ -84,5 +86,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     // Karyawan: Hasil & Riwayat Penilaian Pribadi
     Route::middleware('role:karyawan')->group(function () {
         Route::get('/my-results', [AssessmentController::class, 'myResults'])->name('assessments.my-results');
+    });
+
+    // Surat Peringatan (SP): Semua role terautentikasi dapat melihat sesuai hak akses masing-masing
+    Route::get('/warning-letters', [WarningLetterController::class, 'index'])->name('warning-letters.index');
+    Route::middleware('role:supervisor')->group(function () {
+        Route::get('/warning-letters/create', [WarningLetterController::class, 'create'])->name('warning-letters.create');
+        Route::post('/warning-letters', [WarningLetterController::class, 'store'])->name('warning-letters.store');
     });
 });

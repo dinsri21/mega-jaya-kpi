@@ -18,8 +18,11 @@ class EmployeeController extends Controller
         $search = trim((string) $request->query('search', ''));
         $roleFilter = trim((string) $request->query('role', ''));
         $deptFilter = trim((string) $request->query('department_id', ''));
+        $statusFilter = trim((string) $request->query('status', 'active'));
 
         $users = User::with(['department.supervisor'])
+            ->when($statusFilter === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($statusFilter === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
@@ -37,7 +40,7 @@ class EmployeeController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('employees.index', compact('users', 'departments', 'search', 'roleFilter', 'deptFilter'));
+        return view('employees.index', compact('users', 'departments', 'search', 'roleFilter', 'deptFilter', 'statusFilter'));
     }
 
     public function create(): View
@@ -147,6 +150,8 @@ class EmployeeController extends Controller
             }
         }
 
+        $isActive = $request->boolean('is_active', true);
+
         $employee->update([
             'name' => trim($validated['name']),
             'nik' => strtoupper(trim($validated['nik'])),
@@ -154,11 +159,34 @@ class EmployeeController extends Controller
             'job_title' => User::defaultJobTitleForRole($validated['role']),
             'role' => $validated['role'],
             'department_id' => $departmentId,
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $isActive,
+            'resigned_at' => $isActive ? null : ($employee->resigned_at ?? now()->toDateString()),
         ]);
 
         return redirect()->route('employees.index')
             ->with('status', "Data {$employee->name} berhasil diperbarui.");
+    }
+
+    public function deactivate(Request $request, User $employee): RedirectResponse
+    {
+        if ($request->user()->id === $employee->id) {
+            return back()->withErrors(['error' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.']);
+        }
+
+        $validated = $request->validate([
+            'resigned_at' => ['nullable', 'date'],
+        ]);
+
+        // Jika supervisor dinonaktifkan, lepaskan dari departemennya
+        Department::where('supervisor_id', $employee->id)->update(['supervisor_id' => null]);
+
+        $employee->update([
+            'is_active' => false,
+            'resigned_at' => $validated['resigned_at'] ?? now()->toDateString(),
+        ]);
+
+        return redirect()->route('employees.index')
+            ->with('status', "Karyawan {$employee->name} telah dinonaktifkan (resign). Riwayat penilaian tetap tersimpan.");
     }
 
     public function destroy(Request $request, User $employee): RedirectResponse
@@ -174,6 +202,6 @@ class EmployeeController extends Controller
         $employee->delete();
 
         return redirect()->route('employees.index')
-            ->with('status', "Data karyawan {$name} berhasil dihapus.");
+            ->with('status', "Data karyawan {$name} berhasil dihapus permanen beserta seluruh riwayatnya.");
     }
 }

@@ -18,7 +18,7 @@
         <h2 class="text-lg" style="margin-bottom: 14px;">Input Skor Indikator KPI (Skala 1–5)</h2>
 
         @foreach($indicators as $ind)
-          @php $currentVal = old("scores.{$ind->id}", $existingScores[$ind->id] ?? 4); @endphp
+          @php $currentVal = old("scores.{$ind->id}", $existingScores[$ind->id] ?? null); @endphp
           <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--border-subtle);">
             <div style="flex: 1; min-width: 240px;">
               <p class="font-semibold">{{ $ind->name }} <span class="badge" style="margin-left: 6px;">Bobot {{ $ind->weight }}%</span></p>
@@ -33,7 +33,7 @@
                          value="{{ $s }}"
                          data-weight="{{ $ind->weight }}"
                          class="score-radio-input kpi-score-input"
-                         {{ (int) $currentVal === $s ? 'checked' : '' }}
+                         {{ $currentVal !== null && (int) $currentVal === $s ? 'checked' : '' }}
                          onchange="recalculateScore()">
                   <label for="ind_{{ $ind->id }}_score_{{ $s }}" class="score-radio-label">{{ $s }}</label>
                 </div>
@@ -52,8 +52,8 @@
         <div class="card-dark">
           <div>
             <p class="card-label">NILAI AKHIR OTOMATIS (0–100)</p>
-            <p class="card-big-value" id="liveFinalScore">80.0</p>
-            <p class="text-sm" id="liveCategory">Kategori: Baik</p>
+            <p class="card-big-value" id="liveFinalScore">0</p>
+            <p class="text-sm" id="liveCategory">Kategori: Pilih semua indikator</p>
           </div>
           <button type="submit" class="btn" style="background: #fcfaf6; color: #4b342c; margin-top: 22px; width: 100%;">
             Simpan Penilaian ✓
@@ -79,7 +79,15 @@
 @push('scripts')
 <script>
   function recalculateScore() {
+    const totalIndicators = {{ $indicators->count() }};
     const checkedInputs = document.querySelectorAll('.kpi-score-input:checked');
+
+    if (checkedInputs.length < totalIndicators) {
+      document.getElementById('liveFinalScore').textContent = '0';
+      document.getElementById('liveCategory').textContent = 'Kategori: Pilih semua indikator';
+      return;
+    }
+
     let total = 0;
     checkedInputs.forEach(input => {
       const score = parseInt(input.value, 10);
