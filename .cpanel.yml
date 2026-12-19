@@ -1,0 +1,8 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/ponpesta/public_html/megajayakinerja.my.id/penilaian
+    - /bin/cp -Rf app bootstrap config database resources routes $DEPLOYPATH/
+    - /bin/cp -f artisan composer.json composer.lock $DEPLOYPATH/
+    - /bin/cp -f public/css/megajaya.css $DEPLOYPATH/public/css/
+    - /bin/cp -f public/favicon.ico public/robots.txt $DEPLOYPATH/public/
