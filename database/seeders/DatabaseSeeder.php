@@ -16,6 +16,21 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(KpiIndicatorSeeder::class);
 
+        // Akun Super Admin awal
+        User::firstOrCreate(
+            ['email' => 'superadmin@megajaya.co.id'],
+            [
+                'name' => 'Super Admin Mega Jaya',
+                'nik' => 'SAD482910',
+                'password' => Hash::make('password123'),
+                'must_change_password' => false,
+                'role' => User::ROLE_SUPER_ADMIN,
+                'job_title' => 'Super Admin',
+                'department_id' => null,
+                'is_active' => true,
+            ]
+        );
+
         // Akun Admin HRD awal agar sistem dapat langsung diakses setelah migrasi
         User::firstOrCreate(
             ['email' => 'admin@megajaya.co.id'],

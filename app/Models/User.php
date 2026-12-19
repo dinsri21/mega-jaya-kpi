@@ -15,17 +15,35 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    public const ROLE_ADMIN_HRD = 'admin_hrd';
     public const ROLE_MANAGER_HRD = 'manager_hrd';
+    public const ROLE_SUPER_ADMIN = 'super_admin';
+    public const ROLE_ADMIN_HRD = 'admin_hrd';
     public const ROLE_SUPERVISOR = 'supervisor';
     public const ROLE_KARYAWAN = 'karyawan';
 
+    public const HIGH_LEVEL_ROLES = [
+        self::ROLE_MANAGER_HRD,
+        self::ROLE_SUPER_ADMIN,
+        self::ROLE_ADMIN_HRD,
+    ];
+
     public const ROLE_LABELS = [
-        self::ROLE_ADMIN_HRD => 'Admin HRD',
         self::ROLE_MANAGER_HRD => 'Manager HRD',
+        self::ROLE_SUPER_ADMIN => 'Super Admin',
+        self::ROLE_ADMIN_HRD => 'Admin HRD',
         self::ROLE_SUPERVISOR => 'SPV',
         self::ROLE_KARYAWAN => 'Karyawan',
     ];
+
+    public static function isHighLevelRole(?string $role): bool
+    {
+        return in_array($role, self::HIGH_LEVEL_ROLES, true);
+    }
+
+    public function isHighLevel(): bool
+    {
+        return self::isHighLevelRole($this->role);
+    }
 
     public static function defaultJobTitleForRole(string $role): string
     {
@@ -39,6 +57,7 @@ class User extends Authenticatable
             $prefix = str_pad(substr($cleanCode, 0, 3), 3, 'X');
         } else {
             $prefix = match ($role) {
+                self::ROLE_SUPER_ADMIN => 'SAD',
                 self::ROLE_ADMIN_HRD => 'ADM',
                 self::ROLE_MANAGER_HRD => 'MGR',
                 self::ROLE_SUPERVISOR => 'SPV',

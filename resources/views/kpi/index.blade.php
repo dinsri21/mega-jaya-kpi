@@ -13,11 +13,11 @@
   <div class="grid-sidebar-right" style="margin-bottom: 20px;">
     <div class="card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <h2 class="text-lg">Daftar Indikator Penilaian</h2>
-        <span class="badge">5 Indikator Tetap</span>
+        <h2 class="text-lg">Indikator Penilaian Karyawan</h2>
+        <span class="badge">{{ $employeeIndicators->count() }} Indikator Tetap</span>
       </div>
 
-      @foreach($indicators as $index => $ind)
+      @foreach($employeeIndicators as $index => $ind)
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border-subtle); gap: 16px;">
           <div style="display: flex; gap: 14px; align-items: flex-start;">
             <span class="badge">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
@@ -45,6 +45,31 @@
           Skala skor 1–5 dikonversi menjadi 20–100 sehingga hasil akhir berada pada rentang 0–100.
         </p>
       </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h2 class="text-lg">Indikator Evaluasi SPV (Oleh Karyawan Secara Anonim)</h2>
+      <span class="badge">{{ $spvIndicators->count() }} Indikator Tetap</span>
+    </div>
+
+    @foreach($spvIndicators as $index => $ind)
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border-subtle); gap: 16px;">
+        <div style="display: flex; gap: 14px; align-items: flex-start;">
+          <span class="badge">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
+          <div>
+            <p class="font-semibold">{{ $ind->name }}</p>
+            <p class="text-xs text-muted">{{ $ind->description }}</p>
+          </div>
+        </div>
+        <span class="text-lg font-bold" style="white-space: nowrap;">{{ $ind->weight }}%</span>
+      </div>
+    @endforeach
+
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; font-weight: 700;">
+      <span>Total Bobot Evaluasi SPV</span>
+      <span class="text-2xl">{{ $spvTotalWeight }}%</span>
     </div>
   </div>
 

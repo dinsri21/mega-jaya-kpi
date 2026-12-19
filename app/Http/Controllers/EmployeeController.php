@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountChangeRequest;
 use App\Models\Assessment;
 use App\Models\Department;
 use App\Models\User;
@@ -59,9 +60,16 @@ class EmployeeController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['nullable', 'string', 'max:50', 'unique:users,nik'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:admin_hrd,manager_hrd,supervisor,karyawan'],
+            'role' => ['required', 'in:manager_hrd,super_admin,admin_hrd,supervisor,karyawan'],
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
+
+        $actor = $request->user();
+        $isHighLevelTarget = User::isHighLevelRole($validated['role']);
+
+        if ($isHighLevelTarget && $actor->role !== User::ROLE_SUPER_ADMIN) {
+            return back()->withErrors(['role' => 'Hanya Super Admin (dengan persetujuan Manager HRD) yang dapat membuat akun Manager HRD, Super Admin, atau Admin HRD.'])->withInput();
+        }
 
         $departmentId = ! empty($validated['department_id']) ? $validated['department_id'] : null;
         $dept = $departmentId ? Department::find($departmentId) : null;
@@ -79,6 +87,27 @@ class EmployeeController extends Controller
         $nik = ! empty($validated['nik'])
             ? strtoupper(trim($validated['nik']))
             : User::generateEmployeeId($dept, $validated['role']);
+
+        // Akun level tinggi (Manager HRD, Super Admin, Admin HRD) wajib ACC Manager HRD terlebih dahulu
+        if ($isHighLevelTarget) {
+            AccountChangeRequest::create([
+                'requester_id' => $actor->id,
+                'action' => AccountChangeRequest::ACTION_CREATE,
+                'payload' => [
+                    'name' => trim($validated['name']),
+                    'nik' => $nik,
+                    'email' => strtolower(trim($validated['email'])),
+                    'role' => $validated['role'],
+                    'department_id' => $departmentId,
+                ],
+                'status' => AccountChangeRequest::STATUS_PENDING,
+            ]);
+
+            $roleLabel = User::ROLE_LABELS[$validated['role']] ?? $validated['role'];
+
+            return redirect()->route('employees.index')
+                ->with('status', "Permintaan pembuatan akun {$validated['name']} ({$roleLabel}) telah dikirim ke Manager HRD untuk persetujuan (ACC).");
+        }
 
         // Password default sementara untuk akun baru
         $tempPassword = 'password123';
@@ -117,8 +146,13 @@ class EmployeeController extends Controller
         return view('employees.show', compact('employee', 'assessments'));
     }
 
-    public function edit(User $employee): View
+    public function edit(Request $request, User $employee): View|RedirectResponse
     {
+        if ($employee->isHighLevel() && $request->user()->role !== User::ROLE_SUPER_ADMIN) {
+            return redirect()->route('employees.index')
+                ->withErrors(['error' => 'Admin HRD tidak memiliki izin mengubah akun Manager HRD, Super Admin, atau Admin HRD lain.']);
+        }
+
         $departments = Department::with('supervisor')
             ->where('is_active', true)
             ->orderBy('name')
@@ -133,10 +167,17 @@ class EmployeeController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['required', 'string', 'max:50', 'unique:users,nik,' . $employee->id],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $employee->id],
-            'role' => ['required', 'in:admin_hrd,manager_hrd,supervisor,karyawan'],
+            'role' => ['required', 'in:manager_hrd,super_admin,admin_hrd,supervisor,karyawan'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+
+        $actor = $request->user();
+        $isHighLevelFlow = $employee->isHighLevel() || User::isHighLevelRole($validated['role']);
+
+        if ($isHighLevelFlow && $actor->role !== User::ROLE_SUPER_ADMIN) {
+            return back()->withErrors(['role' => 'Hanya Super Admin (dengan persetujuan Manager HRD) yang dapat mengubah akun Manager HRD, Super Admin, atau Admin HRD.'])->withInput();
+        }
 
         $departmentId = ! empty($validated['department_id']) ? $validated['department_id'] : null;
 
@@ -151,6 +192,26 @@ class EmployeeController extends Controller
         }
 
         $isActive = $request->boolean('is_active', true);
+
+        if ($isHighLevelFlow) {
+            AccountChangeRequest::create([
+                'requester_id' => $actor->id,
+                'target_user_id' => $employee->id,
+                'action' => AccountChangeRequest::ACTION_UPDATE,
+                'payload' => [
+                    'name' => trim($validated['name']),
+                    'nik' => strtoupper(trim($validated['nik'])),
+                    'email' => strtolower(trim($validated['email'])),
+                    'role' => $validated['role'],
+                    'department_id' => $departmentId,
+                    'is_active' => $isActive,
+                ],
+                'status' => AccountChangeRequest::STATUS_PENDING,
+            ]);
+
+            return redirect()->route('employees.index')
+                ->with('status', "Permintaan perubahan akun {$employee->name} telah dikirim ke Manager HRD untuk persetujuan (ACC).");
+        }
 
         $employee->update([
             'name' => trim($validated['name']),
@@ -173,6 +234,10 @@ class EmployeeController extends Controller
             return back()->withErrors(['error' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.']);
         }
 
+        if ($employee->isHighLevel() && $request->user()->role !== User::ROLE_SUPER_ADMIN) {
+            return back()->withErrors(['error' => 'Admin HRD tidak memiliki izin menonaktifkan akun Manager HRD, Super Admin, atau Admin HRD lain.']);
+        }
+
         $validated = $request->validate([
             'resigned_at' => ['nullable', 'date'],
         ]);
@@ -191,8 +256,32 @@ class EmployeeController extends Controller
 
     public function destroy(Request $request, User $employee): RedirectResponse
     {
-        if ($request->user()->id === $employee->id) {
+        $actor = $request->user();
+
+        if ($actor->id === $employee->id) {
             return back()->withErrors(['error' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
+        }
+
+        if ($employee->isHighLevel()) {
+            if ($actor->role !== User::ROLE_SUPER_ADMIN) {
+                return back()->withErrors(['error' => 'Admin HRD tidak memiliki izin menghapus akun Manager HRD, Super Admin, atau Admin HRD lain.']);
+            }
+
+            AccountChangeRequest::create([
+                'requester_id' => $actor->id,
+                'target_user_id' => $employee->id,
+                'action' => AccountChangeRequest::ACTION_DELETE,
+                'payload' => [
+                    'name' => $employee->name,
+                    'nik' => $employee->nik,
+                    'email' => $employee->email,
+                    'role' => $employee->role,
+                ],
+                'status' => AccountChangeRequest::STATUS_PENDING,
+            ]);
+
+            return redirect()->route('employees.index')
+                ->with('status', "Permintaan penghapusan akun {$employee->name} telah dikirim ke Manager HRD untuk persetujuan (ACC).");
         }
 
         // Jika supervisor dihapus dari departemen, lepaskan dari departemennya

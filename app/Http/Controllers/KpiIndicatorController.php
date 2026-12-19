@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KpiIndicator;
+use App\Models\SpvIndicator;
 use Illuminate\View\View;
 
 class KpiIndicatorController extends Controller
@@ -13,10 +14,19 @@ class KpiIndicatorController extends Controller
      */
     public function index(): View
     {
-        $indicators = KpiIndicator::orderBy('sort_order')->get();
-        $totalWeight = $indicators->sum('weight');
+        $employeeIndicators = KpiIndicator::orderBy('sort_order')->get();
+        $spvIndicators = SpvIndicator::orderBy('sort_order')->get();
+
+        $totalWeight = $employeeIndicators->sum('weight');
+        $spvTotalWeight = $spvIndicators->sum('weight');
         $guidelines = KpiIndicator::SCORE_GUIDELINES;
 
-        return view('kpi.index', compact('indicators', 'totalWeight', 'guidelines'));
+        return view('kpi.index', compact(
+            'employeeIndicators',
+            'spvIndicators',
+            'totalWeight',
+            'spvTotalWeight',
+            'guidelines'
+        ));
     }
 }

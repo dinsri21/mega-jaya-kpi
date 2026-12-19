@@ -37,9 +37,15 @@
         <select id="role" name="role" class="form-control" required onchange="syncSupervisorField()">
           <option value="karyawan" {{ old('role', 'karyawan') === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
           <option value="supervisor" {{ old('role') === 'supervisor' ? 'selected' : '' }}>SPV</option>
-          <option value="manager_hrd" {{ old('role') === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
-          <option value="admin_hrd" {{ old('role') === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
+          @if(auth()->user()->hasRole('super_admin'))
+            <option value="admin_hrd" {{ old('role') === 'admin_hrd' ? 'selected' : '' }}>Admin HRD (Perlu ACC Manager HRD)</option>
+            <option value="super_admin" {{ old('role') === 'super_admin' ? 'selected' : '' }}>Super Admin (Perlu ACC Manager HRD)</option>
+            <option value="manager_hrd" {{ old('role') === 'manager_hrd' ? 'selected' : '' }}>Manager HRD (Perlu ACC Manager HRD)</option>
+          @endif
         </select>
+        @if(auth()->user()->hasRole('super_admin'))
+          <p class="text-xs text-muted" style="margin-top: 4px;">Pembuatan akun Admin HRD, Super Admin, atau Manager HRD akan dikirim ke Manager HRD untuk persetujuan (ACC).</p>
+        @endif
       </div>
 
       <div class="form-group" id="department-wrapper">

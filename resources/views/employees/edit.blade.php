@@ -36,8 +36,11 @@
         <select id="role" name="role" class="form-control" required onchange="syncSupervisorField()">
           <option value="karyawan" {{ old('role', $employee->role) === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
           <option value="supervisor" {{ old('role', $employee->role) === 'supervisor' ? 'selected' : '' }}>SPV</option>
-          <option value="manager_hrd" {{ old('role', $employee->role) === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
-          <option value="admin_hrd" {{ old('role', $employee->role) === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
+          @if(auth()->user()->hasRole('super_admin'))
+            <option value="admin_hrd" {{ old('role', $employee->role) === 'admin_hrd' ? 'selected' : '' }}>Admin HRD (Perlu ACC Manager HRD)</option>
+            <option value="super_admin" {{ old('role', $employee->role) === 'super_admin' ? 'selected' : '' }}>Super Admin (Perlu ACC Manager HRD)</option>
+            <option value="manager_hrd" {{ old('role', $employee->role) === 'manager_hrd' ? 'selected' : '' }}>Manager HRD (Perlu ACC Manager HRD)</option>
+          @endif
         </select>
       </div>
 

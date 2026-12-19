@@ -3,13 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\KpiIndicator;
+use App\Models\SpvIndicator;
 use Illuminate\Database\Seeder;
 
 class KpiIndicatorSeeder extends Seeder
 {
     public function run(): void
     {
-        $indicators = [
+        $employeeIndicators = [
             [
                 'name' => 'Produktivitas Kerja',
                 'description' => 'Pencapaian target dan volume pekerjaan sesuai tanggung jawab jabatan.',
@@ -42,11 +43,45 @@ class KpiIndicatorSeeder extends Seeder
             ],
         ];
 
-        foreach ($indicators as $item) {
-            KpiIndicator::updateOrCreate(
-                ['name' => $item['name']],
-                $item
-            );
+        $spvIndicators = [
+            [
+                'name' => 'Kepemimpinan & Keteladanan',
+                'description' => 'Kemampuan mengarahkan tim, memberi teladan disiplin, dan menjaga semangat kerja.',
+                'weight' => 25,
+                'sort_order' => 1,
+            ],
+            [
+                'name' => 'Komunikasi & Koordinasi Tim',
+                'description' => 'Kejelasan instruksi kerja, keterbukaan informasi, dan koordinasi harian bersama anggota tim.',
+                'weight' => 20,
+                'sort_order' => 2,
+            ],
+            [
+                'name' => 'Pembinaan & Pengembangan Karyawan',
+                'description' => 'Kesediaan membimbing, memberi umpan balik konstruktif, dan membantu penyelesaian kendala kerja.',
+                'weight' => 20,
+                'sort_order' => 3,
+            ],
+            [
+                'name' => 'Pengambilan Keputusan & Pemecahan Masalah',
+                'description' => 'Ketepatan dan kecepatan dalam mengambil keputusan serta menangani masalah operasional.',
+                'weight' => 20,
+                'sort_order' => 4,
+            ],
+            [
+                'name' => 'Keadilan & Objektivitas',
+                'description' => 'Sikap adil, profesional, dan objektif dalam membagi tugas serta mengevaluasi anggota tim.',
+                'weight' => 15,
+                'sort_order' => 5,
+            ],
+        ];
+
+        foreach ($employeeIndicators as $item) {
+            KpiIndicator::updateOrCreate(['name' => $item['name']], $item);
+        }
+
+        foreach ($spvIndicators as $item) {
+            SpvIndicator::updateOrCreate(['name' => $item['name']], $item);
         }
     }
 }

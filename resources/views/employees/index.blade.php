@@ -8,7 +8,7 @@
       <h1 class="page-title">Data Karyawan & Akun</h1>
       <p class="page-subtitle">Kelola identitas karyawan, role akses, departemen, dan SPV penilai otomatis.</p>
     </div>
-    @if(auth()->user()->hasRole('admin_hrd'))
+    @if(auth()->user()->hasRole('super_admin', 'admin_hrd'))
       <a href="{{ route('employees.create') }}" class="btn btn-primary">+ Tambah Karyawan</a>
     @endif
   </div>
@@ -24,8 +24,9 @@
       </select>
       <select name="role" class="form-control" style="max-width: 180px;" onchange="this.form.submit()">
         <option value="">Semua Role</option>
-        <option value="admin_hrd" {{ $roleFilter === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
         <option value="manager_hrd" {{ $roleFilter === 'manager_hrd' ? 'selected' : '' }}>Manager HRD</option>
+        <option value="super_admin" {{ $roleFilter === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
+        <option value="admin_hrd" {{ $roleFilter === 'admin_hrd' ? 'selected' : '' }}>Admin HRD</option>
         <option value="supervisor" {{ $roleFilter === 'supervisor' ? 'selected' : '' }}>SPV</option>
         <option value="karyawan" {{ $roleFilter === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
       </select>
@@ -81,7 +82,7 @@
                 <td>
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                     <a href="{{ route('employees.show', $emp) }}" class="btn btn-outline btn-sm">Detail</a>
-                    @if(auth()->user()->hasRole('admin_hrd'))
+                    @if(auth()->user()->hasRole('super_admin', 'admin_hrd') && (! $emp->isHighLevel() || auth()->user()->hasRole('super_admin')))
                       <a href="{{ route('employees.edit', $emp) }}" class="btn btn-outline btn-sm">Ubah</a>
                       @if(auth()->id() !== $emp->id)
                         @if($emp->is_active)
