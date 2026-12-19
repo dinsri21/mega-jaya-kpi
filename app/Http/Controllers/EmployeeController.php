@@ -34,7 +34,8 @@ class EmployeeController extends Controller
             ->when($roleFilter !== '', fn ($q) => $q->where('role', $roleFilter))
             ->when($deptFilter !== '', fn ($q) => $q->where('department_id', $deptFilter))
             ->orderBy('name')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
         $departments = Department::with('supervisor')
             ->where('is_active', true)

@@ -31,7 +31,7 @@ class DemoAccountSeeder extends Seeder
         // 2. Untuk setiap departemen: 1 SPV + 2 Karyawan
         $departments = [
             ['name' => 'Produksi', 'code' => 'PRD', 'spv_id' => 'PRD100101', 'emp_ids' => ['PRD200101', 'PRD200102']],
-            ['name' => 'QC', 'code' => 'QCC', 'spv_id' => 'QCC100101', 'emp_ids' => ['QCC200101', 'QCC200102']],
+            ['name' => 'Quality Control', 'code' => 'QC', 'spv_id' => 'QC100101', 'emp_ids' => ['QC200101', 'QC200102']],
             ['name' => 'Packing', 'code' => 'PCK', 'spv_id' => 'PCK100101', 'emp_ids' => ['PCK200101', 'PCK200102']],
             ['name' => 'Finishing', 'code' => 'FNS', 'spv_id' => 'FNS100101', 'emp_ids' => ['FNS200101', 'FNS200102']],
             ['name' => 'Teknisi', 'code' => 'TKN', 'spv_id' => 'TKN100101', 'emp_ids' => ['TKN200101', 'TKN200102']],

@@ -54,7 +54,7 @@ class User extends Authenticatable
     {
         if ($department) {
             $cleanCode = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $department->code));
-            $prefix = str_pad(substr($cleanCode, 0, 3), 3, 'X');
+            $prefix = substr($cleanCode, 0, 3) ?: 'KRY';
         } else {
             $prefix = match ($role) {
                 self::ROLE_SUPER_ADMIN => 'SAD',

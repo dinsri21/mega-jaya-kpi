@@ -49,7 +49,7 @@ class DatabaseSeeder extends Seeder
         // Daftar departemen standar
         $departments = [
             ['name' => 'Produksi', 'code' => 'PRD'],
-            ['name' => 'QC', 'code' => 'QCC'],
+            ['name' => 'Quality Control', 'code' => 'QC'],
             ['name' => 'Packing', 'code' => 'PCK'],
             ['name' => 'Finishing', 'code' => 'FNS'],
             ['name' => 'Teknisi', 'code' => 'TKN'],

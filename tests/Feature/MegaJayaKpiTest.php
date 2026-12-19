@@ -33,7 +33,7 @@ class MegaJayaKpiTest extends TestCase
         $this->assertEquals(100, SpvIndicator::sum('weight'));
         $this->assertEquals(5, Department::count());
         $this->assertNotNull(Department::where('code', 'PRD')->first());
-        $this->assertNotNull(Department::where('code', 'QCC')->first());
+        $this->assertNotNull(Department::where('code', 'QC')->first());
         $this->assertNotNull(Department::where('code', 'PCK')->first());
         $this->assertNotNull(Department::where('code', 'FNS')->first());
         $this->assertNotNull(Department::where('code', 'TKN')->first());

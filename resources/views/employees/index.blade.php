@@ -105,6 +105,35 @@
           </tbody>
         </table>
       </div>
+
+      @if($users->hasPages())
+        <div class="pagination-bar">
+          <p class="text-xs text-muted">
+            Menampilkan {{ $users->firstItem() }}–{{ $users->lastItem() }} dari {{ $users->total() }} data
+          </p>
+          <div class="pagination-links">
+            @if($users->onFirstPage())
+              <span class="btn btn-outline btn-sm" style="opacity: 0.45; cursor: not-allowed;">← Sebelumnya</span>
+            @else
+              <a href="{{ $users->previousPageUrl() }}" class="btn btn-outline btn-sm">← Sebelumnya</a>
+            @endif
+
+            @foreach($users->getUrlRange(1, $users->lastPage()) as $page => $url)
+              @if($page === $users->currentPage())
+                <span class="btn btn-primary btn-sm">{{ $page }}</span>
+              @else
+                <a href="{{ $url }}" class="btn btn-outline btn-sm">{{ $page }}</a>
+              @endif
+            @endforeach
+
+            @if($users->hasMorePages())
+              <a href="{{ $users->nextPageUrl() }}" class="btn btn-outline btn-sm">Selanjutnya →</a>
+            @else
+              <span class="btn btn-outline btn-sm" style="opacity: 0.45; cursor: not-allowed;">Selanjutnya →</span>
+            @endif
+          </div>
+        </div>
+      @endif
     @endif
   </div>
 @endsection
