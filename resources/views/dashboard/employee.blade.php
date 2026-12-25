@@ -4,9 +4,9 @@
 @section('content')
   <section class="welcome-hero">
     <div class="welcome-hero-content">
-      <span class="welcome-pill">
+      <span class="welcome-pill" style="background-color: var(--bg-dark); color: var(--text-light); border-color: var(--bg-dark);">
         <span class="status-dot {{ $activePeriod ? 'is-open' : '' }}"></span>
-        {{ $activePeriod ? 'Periode Penilaian Aktif' : 'KINERJA & EVALUASI SAYA' }}
+        {{ $user->department ? 'Departemen ' . $user->department->name : 'Belum Ada Departemen' }}
       </span>
       <h1 class="welcome-title">Selamat datang, {{ explode(' ', $user->name)[0] }}!</h1>
       <p class="welcome-desc">
@@ -50,19 +50,6 @@
         </div>
       </div>
       <span class="stat-tag is-success">Riwayat</span>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-card-left">
-        <span class="stat-icon-lg" style="background-color: #eedfd3;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        </span>
-        <div>
-          <p class="stat-value" style="margin: 0; font-size: 16px;">{{ $user->department?->name ?? '—' }}</p>
-          <p class="stat-label">Departemen Saya</p>
-        </div>
-      </div>
-      <span class="stat-tag">{{ $user->department?->code ?? '—' }}</span>
     </div>
   </div>
 

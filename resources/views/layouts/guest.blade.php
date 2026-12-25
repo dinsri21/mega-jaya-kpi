@@ -68,10 +68,35 @@
     </section>
 
     <section class="login-form-wrapper">
-      <div class="login-card-outer">
-        <div class="login-card-inner">
-          @yield('content')
+      <svg class="login-wave-top" viewBox="0 0 430 140" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0H185C150 48 92 78 0 112V0Z" fill="#dcb9a1" opacity="0.45"/>
+        <path d="M0 0H120C95 36 52 58 0 80V0Z" fill="#c79e82" opacity="0.35"/>
+      </svg>
+
+      <svg class="login-wave-bottom" viewBox="0 0 430 110" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 64C120 26 260 92 430 34V110H0V64Z" fill="#dcb9a1" opacity="0.35"/>
+        <path d="M0 84C150 48 290 102 430 56V110H0V84Z" fill="#4b342c" opacity="0.85"/>
+      </svg>
+
+      <div class="login-stage">
+        <div class="mobile-login-brand">
+          <div class="sidebar-logo-mark" style="width: 48px; height: 48px; border-radius: 13px; background-color: var(--bg-dark); color: var(--text-light); font-size: 17px;">MJ</div>
+          <span class="brand-divider-v"></span>
+          <div>
+            <p class="brand-title" style="font-size: 22px; line-height: 1.1; color: var(--text-dark);">Mega Jaya</p>
+            <p class="text-xs text-muted" style="margin-top: 2px;">Sistem Informasi SDM & Kinerja</p>
+          </div>
         </div>
+
+        @yield('before-card')
+
+        <div class="login-card-outer">
+          <div class="login-card-inner">
+            @yield('content')
+          </div>
+        </div>
+
+        <div class="login-footer-divider">Mega Jaya</div>
       </div>
     </section>
   </div>

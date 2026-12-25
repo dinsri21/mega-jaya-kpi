@@ -25,9 +25,12 @@
 
   <div class="card">
     @if(!$user->hasRole('karyawan'))
-      <form method="GET" action="{{ route('warning-letters.index') }}" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-        <input type="text" name="search" value="{{ $search }}" class="form-control" style="max-width: 280px;" placeholder="Cari nama atau Nomor ID karyawan...">
-        @if($user->hasRole('admin_hrd', 'manager_hrd'))
+      <form method="GET" action="{{ route('warning-letters.index') }}" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+        <div style="display: flex; gap: 8px; flex: 1 1 260px; min-width: 0;">
+          <input type="text" name="search" value="{{ $search }}" class="form-control" style="flex: 1; min-width: 0;" placeholder="Cari nama atau Nomor ID karyawan...">
+          <button type="submit" class="btn btn-primary" style="flex-shrink: 0;">Cari</button>
+        </div>
+        @if($user->hasRole('super_admin', 'admin_hrd', 'manager_hrd'))
           <select name="department_id" class="form-control" style="max-width: 220px;" onchange="this.form.submit()">
             <option value="">Semua Departemen</option>
             @foreach($departments as $dept)
@@ -35,7 +38,6 @@
             @endforeach
           </select>
         @endif
-        <button type="submit" class="btn btn-outline">Cari</button>
       </form>
     @endif
 

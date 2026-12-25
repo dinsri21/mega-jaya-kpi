@@ -69,15 +69,15 @@
         <p class="text-xs text-muted" style="margin-top: 4px;">Data akan tampil setelah karyawan, departemen, dan periode penilaian dibuat.</p>
       </div>
     @else
-      <div class="table-responsive">
+      <div class="table-responsive employee-desktop-table">
         <table class="data-table">
           <thead>
             <tr>
               <th>Nama Karyawan</th>
-              <th>NIK</th>
+              <th>Nomor ID</th>
               <th>Departemen</th>
               <th>Periode</th>
-              <th>Supervisor</th>
+              <th>SPV</th>
               <th>Status</th>
               <th>Nilai Akhir</th>
               <th>Aksi</th>
@@ -117,6 +117,51 @@
             @endforeach
           </tbody>
         </table>
+      </div>
+
+      <div class="employee-mobile-list">
+        @foreach($rows as $r)
+          <div class="employee-mobile-card">
+            <div class="employee-mobile-head">
+              <div>
+                <p class="font-bold" style="font-size: 14px;">{{ $r->employee->name }}</p>
+                <p class="text-xs text-muted">{{ $r->employee->nik }} · {{ $r->department?->name ?? '—' }}</p>
+              </div>
+              @if($r->status === 'completed')
+                <span class="badge badge-success">Sudah Dinilai</span>
+              @else
+                <span class="badge badge-warning">Belum Dinilai</span>
+              @endif
+            </div>
+
+            <div class="employee-mobile-meta">
+              <div class="employee-mobile-meta-item">
+                <p class="employee-mobile-meta-label">Periode</p>
+                <p class="employee-mobile-meta-value">{{ $r->period?->name ?? '—' }}</p>
+              </div>
+              <div class="employee-mobile-meta-item">
+                <p class="employee-mobile-meta-label">SPV</p>
+                <p class="employee-mobile-meta-value">{{ $r->supervisor?->name ?? '—' }}</p>
+              </div>
+              <div class="employee-mobile-meta-item" style="grid-column: span 2;">
+                <p class="employee-mobile-meta-label">Nilai Akhir</p>
+                <p class="employee-mobile-meta-value">
+                  @if($r->final_score !== null)
+                    <strong>{{ number_format($r->final_score, 1) }}</strong> / 100 · {{ $r->category }}
+                  @else
+                    Belum ada nilai
+                  @endif
+                </p>
+              </div>
+            </div>
+
+            @if($r->assessment && $r->status === 'completed')
+              <div class="employee-mobile-actions">
+                <a href="{{ route('assessments.detail', $r->assessment) }}" class="btn btn-outline btn-sm">Lihat Rincian →</a>
+              </div>
+            @endif
+          </div>
+        @endforeach
       </div>
     @endif
   </div>

@@ -14,11 +14,8 @@
   @php
     $currentUser = auth()->user();
     $openPeriod = \App\Models\AssessmentPeriod::where('status', 'open')->orderByDesc('year')->orderByDesc('month')->first();
-    $initials = collect(explode(' ', trim($currentUser->name)))
-      ->filter()
-      ->take(2)
-      ->map(fn ($part) => strtoupper(substr($part, 0, 1)))
-      ->implode('');
+    $nikPrefix = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) $currentUser->nik), 0, 3));
+    $avatarCode = $currentUser->department?->code ?: ($nikPrefix ?: 'MJ');
 
     $bellCount = 0;
     $bellRoute = route('dashboard');
@@ -154,7 +151,7 @@
     </div>
 
     <div class="sidebar-user-card">
-      <div class="user-avatar" style="width: 34px; height: 34px; border-radius: 10px; font-size: 12px;">{{ $initials ?: 'MJ' }}</div>
+      <div class="user-avatar" style="width: 34px; height: 34px; border-radius: 10px; font-size: 11px;">{{ $avatarCode }}</div>
       <div style="min-width: 0;">
         <p class="text-xs font-semibold" style="color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $currentUser->name }}</p>
         <p style="font-size: 11px; color: var(--text-accent);">{{ $currentUser->role_label }}</p>
@@ -204,7 +201,7 @@
         @endif
 
         <div class="user-badge">
-          <div class="user-avatar">{{ $initials ?: 'MJ' }}</div>
+          <div class="user-avatar">{{ $avatarCode }}</div>
           <div class="user-badge-meta">
             <p class="text-sm font-semibold" style="line-height: 1.2;">{{ $currentUser->name }}</p>
             <p class="text-xs text-muted">{{ $currentUser->role_label }}</p>

@@ -19,7 +19,7 @@
           <p class="text-xs text-muted" style="margin-top: 4px;">Gunakan formulir di samping untuk menambahkan departemen baru dan menetapkan SPV aktif.</p>
         </div>
       @else
-        <div class="table-responsive">
+        <div class="table-responsive employee-desktop-table">
           <table class="data-table">
             <thead>
               <tr>
@@ -33,19 +33,19 @@
             <tbody>
               @foreach($departments as $dept)
                 <tr>
-                  <td><a href="{{ route('departments.show', $dept) }}" class="font-bold" style="text-decoration: underline;">{{ $dept->name }}</a></td>
-                  <td><span class="badge">{{ $dept->code }}</span></td>
-                  <td>{{ $dept->employees_count }}</td>
+                  <td><a href="{{ route('departments.show', $dept) }}" class="font-bold" style="font-size: 14px; text-decoration: none;">{{ $dept->name }}</a></td>
+                  <td><span class="badge" style="background-color: var(--bg-dark); color: var(--text-light); border-color: var(--bg-dark);">{{ $dept->code }}</span></td>
+                  <td><strong>{{ $dept->employees_count }}</strong> orang</td>
                   <td>
                     @if($dept->supervisor)
-                      {{ $dept->supervisor->name }} <span class="text-xs text-muted">({{ $dept->supervisor->nik }})</span>
+                      <strong>{{ $dept->supervisor->name }}</strong> <span class="text-xs text-muted">({{ $dept->supervisor->nik }})</span>
                     @else
-                      <span class="text-muted">Belum ada SPV</span>
+                      <span class="badge badge-warning">Belum ada SPV</span>
                     @endif
                   </td>
                   <td>
                     <div style="display: flex; gap: 6px; align-items: center;">
-                      <a href="{{ route('departments.show', $dept) }}" class="btn btn-outline btn-sm">Detail</a>
+                      <a href="{{ route('departments.show', $dept) }}" class="btn btn-primary btn-sm">Detail</a>
                       <a href="{{ route('departments.edit', $dept) }}" class="btn btn-outline btn-sm">Ubah</a>
                     </div>
                   </td>
@@ -54,10 +54,35 @@
             </tbody>
           </table>
         </div>
+
+        <div class="employee-mobile-list">
+          @foreach($departments as $dept)
+            <div class="employee-mobile-card" style="border-left: 4px solid var(--primary);">
+              <div class="employee-mobile-head">
+                <a href="{{ route('departments.show', $dept) }}" style="font-size: 16px; font-weight: 800; text-decoration: none; color: var(--text-dark);">{{ $dept->name }}</a>
+                <span class="badge" style="background-color: var(--bg-dark); color: var(--text-light); border-color: var(--bg-dark);">{{ $dept->code }}</span>
+              </div>
+              <div class="employee-mobile-meta">
+                <div class="employee-mobile-meta-item">
+                  <p class="employee-mobile-meta-label">Karyawan</p>
+                  <p class="employee-mobile-meta-value" style="font-weight: 700;">{{ $dept->employees_count }} orang</p>
+                </div>
+                <div class="employee-mobile-meta-item">
+                  <p class="employee-mobile-meta-label">SPV Aktif</p>
+                  <p class="employee-mobile-meta-value" style="font-weight: 700;">{{ $dept->supervisor?->name ?? 'Belum ada SPV' }}</p>
+                </div>
+              </div>
+              <div class="employee-mobile-actions">
+                <a href="{{ route('departments.show', $dept) }}" class="btn btn-primary btn-sm">Detail →</a>
+                <a href="{{ route('departments.edit', $dept) }}" class="btn btn-outline btn-sm">Ubah</a>
+              </div>
+            </div>
+          @endforeach
+        </div>
       @endif
     </div>
 
-    <div class="card">
+    <div class="card dept-add-card">
       <h2 class="text-lg" style="margin-bottom: 14px;">+ Tambah Departemen</h2>
       <form action="{{ route('departments.store') }}" method="POST">
         @csrf

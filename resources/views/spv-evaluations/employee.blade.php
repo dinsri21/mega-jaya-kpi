@@ -49,37 +49,28 @@
         @else
           <form action="{{ route('spv-evaluation.store', $period) }}" method="POST">
             @csrf
-            <div class="table-responsive" style="margin-bottom: 18px;">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Indikator Evaluasi SPV</th>
-                    <th>Bobot</th>
-                    <th style="min-width: 240px;">Skor (1–5)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @foreach($indicators as $ind)
-                    <tr>
-                      <td>
-                        <p class="font-semibold">{{ $ind->name }}</p>
-                        <p class="text-xs text-muted">{{ $ind->description }}</p>
-                      </td>
-                      <td><span class="badge">{{ $ind->weight }}%</span></td>
-                      <td>
-                        <select name="scores[{{ $ind->id }}]" class="form-control" required>
-                          <option value="">-- Pilih Skor --</option>
-                          @foreach($guidelines as $val => $info)
-                            <option value="{{ $val }}" {{ (string) old("scores.{$ind->id}") === (string) $val ? 'selected' : '' }}>
-                              {{ $val }} — {{ $info['category'] }} ({{ $info['converted'] }})
-                            </option>
-                          @endforeach
-                        </select>
-                      </td>
-                    </tr>
-                  @endforeach
-                </tbody>
-              </table>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
+              @foreach($indicators as $ind)
+                <div class="employee-mobile-card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+                  <div style="flex: 1 1 260px; min-width: 0;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <p class="font-semibold">{{ $ind->name }}</p>
+                      <span class="badge">{{ $ind->weight }}%</span>
+                    </div>
+                    <p class="text-xs text-muted" style="margin-top: 4px;">{{ $ind->description }}</p>
+                  </div>
+                  <div style="flex: 0 1 240px; min-width: 200px; width: 100%;">
+                    <select name="scores[{{ $ind->id }}]" class="form-control" required>
+                      <option value="">-- Pilih Skor (1–5) --</option>
+                      @foreach($guidelines as $val => $info)
+                        <option value="{{ $val }}" {{ (string) old("scores.{$ind->id}") === (string) $val ? 'selected' : '' }}>
+                          {{ $val }} — {{ $info['category'] }} ({{ $info['converted'] }})
+                        </option>
+                      @endforeach
+                    </select>
+                  </div>
+                </div>
+              @endforeach
             </div>
 
             <div class="form-group">

@@ -18,7 +18,7 @@
         <p class="text-xs text-muted" style="margin-top: 4px;">Semua permintaan perubahan akun level tinggi telah diproses.</p>
       </div>
     @else
-      <div class="table-responsive">
+      <div class="table-responsive employee-desktop-table">
         <table class="data-table">
           <thead>
             <tr>
@@ -40,7 +40,7 @@
                   @elseif($req->action === 'update')
                     <span class="badge">Ubah Data</span>
                   @else
-                    <span class="badge" style="background: #fee2e2; color: #991b1b;">Hapus</span>
+                    <span class="badge badge-danger">Hapus</span>
                   @endif
                 </td>
                 <td>
@@ -68,6 +68,41 @@
             @endforeach
           </tbody>
         </table>
+      </div>
+
+      <div class="employee-mobile-list">
+        @foreach($pendingRequests as $req)
+          @php $p = $req->payload ?? []; @endphp
+          <div class="employee-mobile-card">
+            <div class="employee-mobile-head">
+              <div>
+                <p class="font-bold" style="font-size: 14px;">{{ $p['name'] ?? $req->targetUser?->name ?? '-' }}</p>
+                <p class="text-xs text-muted">{{ $p['nik'] ?? $req->targetUser?->nik ?? 'Otomatis' }} · {{ $p['email'] ?? $req->targetUser?->email ?? '-' }}</p>
+              </div>
+              <span class="badge">{{ \App\Models\User::ROLE_LABELS[$p['role'] ?? ''] ?? ($p['role'] ?? '-') }}</span>
+            </div>
+            <div class="employee-mobile-meta">
+              <div class="employee-mobile-meta-item">
+                <p class="employee-mobile-meta-label">Aksi</p>
+                <p class="employee-mobile-meta-value">{{ $req->action === 'create' ? 'Buat Baru' : ($req->action === 'update' ? 'Ubah Data' : 'Hapus') }}</p>
+              </div>
+              <div class="employee-mobile-meta-item">
+                <p class="employee-mobile-meta-label">Diajukan Oleh</p>
+                <p class="employee-mobile-meta-value">{{ $req->requester?->name ?? '-' }}</p>
+              </div>
+            </div>
+            <div class="employee-mobile-actions">
+              <form action="{{ route('approvals.approve', $req) }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-primary btn-sm">ACC / Setujui</button>
+              </form>
+              <form action="{{ route('approvals.reject', $req) }}" method="POST" onsubmit="return confirm('Tolak permintaan ini?')">
+                @csrf
+                <button type="submit" class="btn btn-danger btn-sm">Tolak</button>
+              </form>
+            </div>
+          </div>
+        @endforeach
       </div>
     @endif
   </div>

@@ -30,7 +30,7 @@
         @csrf
 
         <div class="form-group">
-          <label class="form-label" for="employee_id">Karyawan</label>
+          <label class="form-label" for="employee_id">Karyawan <span style="color: var(--danger);">*</span></label>
           <select id="employee_id" name="employee_id" class="form-control" required>
             <option value="">-- Pilih Karyawan --</option>
             @foreach($employees as $emp)
@@ -43,7 +43,7 @@
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
           <div class="form-group">
-            <label class="form-label" for="level">Tingkat SP</label>
+            <label class="form-label" for="level">Tingkat SP <span style="color: var(--danger);">*</span></label>
             <select id="level" name="level" class="form-control" required onchange="updateExpiredPreview()">
               <option value="1" {{ old('level', '1') == '1' ? 'selected' : '' }}>SP 1 (Surat Peringatan 1)</option>
               <option value="2" {{ old('level') == '2' ? 'selected' : '' }}>SP 2 (Surat Peringatan 2)</option>
@@ -52,12 +52,12 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="issued_date">Tanggal Terbit</label>
+            <label class="form-label" for="issued_date">Tanggal Terbit <span style="color: var(--danger);">*</span></label>
             <input type="date" id="issued_date" name="issued_date" class="form-control" value="{{ old('issued_date', now()->toDateString()) }}" required onchange="updateExpiredPreview()">
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="validity_months">Masa Berlaku (Bulan)</label>
+            <label class="form-label" for="validity_months">Masa Berlaku (Bulan) <span style="color: var(--danger);">*</span></label>
             <input type="number" id="validity_months" name="validity_months" class="form-control" min="1" max="24" value="{{ old('validity_months', 6) }}" required oninput="updateExpiredPreview()">
           </div>
         </div>
