@@ -55,15 +55,32 @@
                           @csrf
                           <button type="submit" class="btn btn-primary btn-sm">Buka Periode →</button>
                         </form>
-                      @elseif($period->status === 'open')
-                        <form action="{{ route('periods.close', $period) }}" method="POST" onsubmit="return confirm('Tutup periode {{ $period->name }}? Pastikan seluruh karyawan sudah dinilai.')">
+                        <form action="{{ route('periods.destroy', $period) }}" method="POST">
                           @csrf
-                          <button type="submit" class="btn btn-outline btn-sm">Tutup Periode</button>
+                          @method('DELETE')
+                          <button type="button"
+                                  class="btn btn-danger btn-sm"
+                                  onclick="openPeriodConfirmModal(this.closest('form'), 'KONFIRMASI HAPUS', 'Hapus Periode Draft?', 'Anda yakin ingin menghapus periode Draft &quot;{{ e($period->name) }}&quot;?', 'Ya, Hapus', 'btn-danger')">
+                            Hapus
+                          </button>
+                        </form>
+                      @elseif($period->status === 'open')
+                        <form action="{{ route('periods.close', $period) }}" method="POST">
+                          @csrf
+                          <button type="button"
+                                  class="btn btn-outline btn-sm"
+                                  onclick="openPeriodConfirmModal(this.closest('form'), 'KONFIRMASI PERIODE', 'Tutup Periode?', 'Tutup periode {{ e($period->name) }}? Pastikan seluruh karyawan sudah dinilai.', 'Ya, Tutup Periode', 'btn-primary')">
+                            Tutup Periode
+                          </button>
                         </form>
                       @elseif($period->status === 'closed')
-                        <form action="{{ route('periods.open', $period) }}" method="POST" onsubmit="return confirm('Buka kembali periode {{ $period->name }} untuk koreksi Supervisor?')">
+                        <form action="{{ route('periods.open', $period) }}" method="POST">
                           @csrf
-                          <button type="submit" class="btn btn-outline btn-sm">Buka Kembali</button>
+                          <button type="button"
+                                  class="btn btn-outline btn-sm"
+                                  onclick="openPeriodConfirmModal(this.closest('form'), 'KONFIRMASI PERIODE', 'Buka Kembali Periode?', 'Buka kembali periode {{ e($period->name) }} untuk koreksi Supervisor?', 'Ya, Buka Kembali', 'btn-primary')">
+                            Buka Kembali
+                          </button>
                         </form>
                       @endif
                     </div>
@@ -103,4 +120,48 @@
       </form>
     </div>
   </div>
+
+  <div id="periodConfirmModal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(34, 24, 18, 0.48); align-items: center; justify-content: center; padding: 16px;">
+    <div class="card" style="max-width: 420px; width: 100%; margin: 0; box-shadow: 0 20px 45px rgba(0,0,0,0.2);">
+      <p id="periodConfirmEyebrow" class="page-eyebrow" style="margin-bottom: 6px;">KONFIRMASI</p>
+      <h3 id="periodConfirmTitle" class="text-lg font-bold" style="margin-bottom: 8px;"></h3>
+      <p id="periodConfirmMessage" class="text-sm text-muted" style="margin-bottom: 20px;"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-outline" onclick="closePeriodConfirmModal()">Batal</button>
+        <button type="button" id="periodConfirmSubmitBtn" class="btn btn-primary" onclick="submitPeriodConfirmModal()">Ya</button>
+      </div>
+    </div>
+  </div>
 @endsection
+
+@push('scripts')
+<script>
+  let pendingPeriodForm = null;
+
+  function openPeriodConfirmModal(form, eyebrow, title, message, confirmLabel, btnClass) {
+    pendingPeriodForm = form;
+    document.getElementById('periodConfirmEyebrow').textContent = eyebrow;
+    document.getElementById('periodConfirmTitle').textContent = title;
+    document.getElementById('periodConfirmMessage').textContent = message;
+    const submitBtn = document.getElementById('periodConfirmSubmitBtn');
+    submitBtn.textContent = confirmLabel;
+    submitBtn.className = 'btn ' + (btnClass || 'btn-primary');
+    document.getElementById('periodConfirmModal').style.display = 'flex';
+  }
+
+  function closePeriodConfirmModal() {
+    pendingPeriodForm = null;
+    document.getElementById('periodConfirmModal').style.display = 'none';
+  }
+
+  function submitPeriodConfirmModal() {
+    if (pendingPeriodForm) {
+      pendingPeriodForm.submit();
+    }
+  }
+
+  document.getElementById('periodConfirmModal')?.addEventListener('click', function (e) {
+    if (e.target === this) closePeriodConfirmModal();
+  });
+</script>
+@endpush

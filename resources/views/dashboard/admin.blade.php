@@ -33,15 +33,28 @@
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-card-left">
+        <span class="stat-icon-lg" style="background-color: #eedfd3;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+        </span>
+        <div>
+          <p class="stat-value" style="margin: 0;">{{ $totalSupervisors }}</p>
+          <p class="stat-label">SPV / Departemen</p>
+        </div>
+      </div>
+      <span class="stat-tag">{{ $totalDepartments }} Dept</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-left">
         <span class="stat-icon-lg">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
         </span>
         <div>
           <p class="stat-value" style="margin: 0;">{{ $totalEmployees }}</p>
-          <p class="stat-label"><!--  -->Karyawan Aktif</p>
+          <p class="stat-label">Karyawan Aktif</p>
         </div>
       </div>
-      <span class="stat-tag">{{ $totalDepartments }} Dept</span>
+      <span class="stat-tag">Aktif</span>
     </div>
 
     <div class="stat-card">
@@ -69,19 +82,40 @@
       </div>
       <span class="stat-tag is-warning">Menunggu</span>
     </div>
+  </div>
 
-    <div class="stat-card">
-      <div class="stat-card-left">
-        <span class="stat-icon-lg" style="background-color: #eedfd3;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        </span>
-        <div>
-          <p class="stat-value" style="margin: 0;">{{ $avgScore }}</p>
-          <p class="stat-label">Rata-Rata Nilai</p>
-        </div>
-      </div>
-      <span class="stat-tag">0–100</span>
+  <div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
+      <h2 class="text-lg">Performa Departemen per Bulan</h2>
+      <a href="{{ route('assessments.recap') }}" class="text-xs font-semibold" style="color: var(--primary); text-decoration: none;">Lihat Rekap</a>
     </div>
+    <p class="text-xs text-muted" style="margin-bottom: 16px;">Tren rata-rata nilai KPI tiap departemen per periode bulanan (skala 0–100).</p>
+    @if($chartLabels->isEmpty())
+      <div class="empty-state">
+        <p class="text-sm text-muted">Belum ada riwayat periode penilaian.</p>
+      </div>
+    @else
+      <div style="height: 270px;">
+        <canvas id="deptTrendChart"></canvas>
+      </div>
+    @endif
+  </div>
+
+  <div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
+      <h2 class="text-lg">Evaluasi Supervisor per Bulan</h2>
+      <a href="{{ route('assessments.recap', ['tab' => 'spv']) }}" class="text-xs font-semibold" style="color: var(--primary); text-decoration: none;">Lihat Rekap Supervisor</a>
+    </div>
+    <p class="text-xs text-muted" style="margin-bottom: 16px;">Tren rata-rata nilai evaluasi kepemimpinan supervisor tiap departemen per periode bulanan (skala 0–100).</p>
+    @if($chartLabels->isEmpty())
+      <div class="empty-state">
+        <p class="text-sm text-muted">Belum ada riwayat periode penilaian.</p>
+      </div>
+    @else
+      <div style="height: 260px;">
+        <canvas id="spvTrendChart"></canvas>
+      </div>
+    @endif
   </div>
 
   <div class="grid-sidebar-right">
@@ -153,3 +187,54 @@
     @endif
   </div>
 @endsection
+
+@if($departments->isNotEmpty() && $chartLabels->isNotEmpty())
+  @push('scripts')
+  <script>
+    const chartLabels = @json($chartLabels);
+    const chartDatasets = @json($chartDatasets);
+    const spvChartDatasets = @json($spvChartDatasets);
+    const palette = ['#4b342c', '#c78782', '#2e7d32', '#b45309', '#1d4ed8', '#7c3aed'];
+
+    function buildAdminLineChartOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          y: { beginAtZero: true, max: 100 }
+        }
+      };
+    }
+
+    function mapAdminLineDatasets(datasets) {
+      return datasets.map((ds, i) => ({
+        label: ds.label,
+        data: ds.data,
+        borderColor: palette[i % palette.length],
+        backgroundColor: palette[i % palette.length],
+        tension: 0.25,
+        spanGaps: true
+      }));
+    }
+
+    const deptCtx = document.getElementById('deptTrendChart');
+    if (deptCtx) {
+      new Chart(deptCtx, {
+        type: 'line',
+        data: { labels: chartLabels, datasets: mapAdminLineDatasets(chartDatasets) },
+        options: buildAdminLineChartOptions()
+      });
+    }
+
+    const spvCtx = document.getElementById('spvTrendChart');
+    if (spvCtx) {
+      new Chart(spvCtx, {
+        type: 'line',
+        data: { labels: chartLabels, datasets: mapAdminLineDatasets(spvChartDatasets) },
+        options: buildAdminLineChartOptions()
+      });
+    }
+  </script>
+  @endpush
+@endif

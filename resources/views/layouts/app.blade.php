@@ -18,28 +18,71 @@
     $avatarCode = $currentUser->department?->code ?: ($nikPrefix ?: 'MJ');
 
     $bellCount = 0;
-    $bellRoute = route('dashboard');
     $bellTitle = 'Tidak ada tugas tertunda';
+    $bellItems = [];
     $pendingApprovalsCount = 0;
 
     if ($currentUser->role === 'manager_hrd') {
       $pendingApprovalsCount = \App\Models\AccountChangeRequest::where('status', 'pending')->count();
       $bellCount = $pendingApprovalsCount;
-      $bellRoute = route('approvals.index');
       $bellTitle = $bellCount > 0 ? "{$bellCount} permintaan ACC akun menunggu" : 'Tidak ada permintaan ACC akun';
+      if ($bellCount > 0) {
+        $bellItems[] = [
+          'label' => "{$bellCount} Permintaan ACC Akun Menunggu",
+          'desc' => 'Klik untuk meninjau persetujuan akun',
+          'url' => route('approvals.index'),
+          'type' => 'warning',
+        ];
+      }
     } elseif ($currentUser->role === 'supervisor' && $openPeriod && $currentUser->supervisedDepartment) {
       $deptId = $currentUser->supervisedDepartment->id;
       $totalTeam = \App\Models\User::where('department_id', $deptId)->where('role', 'karyawan')->where('is_active', true)->count();
       $doneTeam = \App\Models\Assessment::where('period_id', $openPeriod->id)->where('department_id', $deptId)->where('status', 'completed')->count();
       $bellCount = max(0, $totalTeam - $doneTeam);
-      $bellRoute = route('assessments.team');
       $bellTitle = $bellCount > 0 ? "{$bellCount} karyawan belum dinilai" : 'Semua anggota tim sudah dinilai';
-    } elseif ($currentUser->role === 'karyawan' && $openPeriod && $currentUser->department?->supervisor_id) {
-      $evalHash = \App\Models\SpvEvaluation::makeEvaluatorHash($openPeriod->id, $currentUser->id);
-      $alreadyEval = \App\Models\SpvEvaluation::where('period_id', $openPeriod->id)->where('evaluator_hash', $evalHash)->exists();
-      $bellCount = $alreadyEval ? 0 : 1;
-      $bellRoute = route('spv-evaluation.index');
-      $bellTitle = $alreadyEval ? 'Evaluasi SPV periode ini sudah diisi' : 'Evaluasi SPV periode ini belum diisi';
+      if ($bellCount > 0) {
+        $bellItems[] = [
+          'label' => "{$bellCount} Karyawan Belum Dinilai",
+          'desc' => "Periode {$openPeriod->name}",
+          'url' => route('assessments.team'),
+          'type' => 'warning',
+        ];
+      }
+    } elseif ($currentUser->role === 'karyawan') {
+      $activeSpCount = \App\Models\WarningLetter::where('employee_id', $currentUser->id)
+        ->whereDate('expired_date', '>=', now()->toDateString())
+        ->count();
+
+      $pendingSpvEval = 0;
+      if ($openPeriod && $currentUser->department?->supervisor_id) {
+        $evalHash = \App\Models\SpvEvaluation::makeEvaluatorHash($openPeriod->id, $currentUser->id);
+        $alreadyEval = \App\Models\SpvEvaluation::where('period_id', $openPeriod->id)->where('evaluator_hash', $evalHash)->exists();
+        $pendingSpvEval = $alreadyEval ? 0 : 1;
+      }
+
+      $bellCount = $activeSpCount + $pendingSpvEval;
+
+      if ($activeSpCount > 0) {
+        $bellItems[] = [
+          'label' => "{$activeSpCount} Surat Peringatan (SP) Aktif",
+          'desc' => 'Klik untuk melihat detail & masa berlaku SP',
+          'url' => route('warning-letters.index'),
+          'type' => 'danger',
+        ];
+      }
+
+      if ($pendingSpvEval > 0) {
+        $bellItems[] = [
+          'label' => 'Evaluasi Supervisor Belum Diisi',
+          'desc' => "Periode {$openPeriod->name}",
+          'url' => route('spv-evaluation.index'),
+          'type' => 'warning',
+        ];
+      }
+
+      $bellTitle = $bellCount > 0
+        ? "{$bellCount} notifikasi aktif"
+        : 'Tidak ada SP aktif & evaluasi supervisor sudah terpenuhi';
     }
   @endphp
 
@@ -103,7 +146,7 @@
         </a>
         <a href="{{ route('spv-evaluation.results') }}" class="nav-link {{ request()->routeIs('spv-evaluation.results') ? 'active' : '' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span>Hasil Evaluasi SPV</span>
+          <span>Hasil Evaluasi Supervisor</span>
         </a>
       @endif
 
@@ -121,7 +164,7 @@
         </a>
         <a href="{{ route('spv-evaluation.index') }}" class="nav-link {{ request()->routeIs('spv-evaluation.index') ? 'active' : '' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span>Evaluasi SPV</span>
+          <span>Evaluasi Supervisor</span>
         </a>
       @endif
 
@@ -188,15 +231,45 @@
 
       <div class="topbar-right">
         @if($currentUser->hasRole('manager_hrd', 'supervisor', 'karyawan'))
-          <a href="{{ $bellRoute }}" class="topbar-bell" title="{{ $bellTitle }}" aria-label="{{ $bellTitle }}">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-            @if($bellCount > 0)
-              <span class="topbar-bell-count">{{ $bellCount }}</span>
-            @endif
-          </a>
+          <div id="topbarBellWrapper" style="position: relative;">
+            <button type="button"
+                    class="topbar-bell"
+                    style="border: none; background: transparent; cursor: pointer;"
+                    title="{{ $bellTitle }}"
+                    aria-label="{{ $bellTitle }}"
+                    onclick="toggleBellDropdown(event)">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              @if($bellCount > 0)
+                <span class="topbar-bell-count">{{ $bellCount }}</span>
+              @endif
+            </button>
+
+            <div id="topbarBellDropdown" style="display: none; position: absolute; right: 0; top: calc(100% + 10px); width: 300px; max-width: calc(100vw - 32px); background: #fff; border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: 0 14px 32px rgba(45, 31, 24, 0.14); z-index: 999; overflow: hidden;">
+              <div style="padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+                <span class="text-xs font-bold" style="letter-spacing: 0.04em; color: var(--text-dark);">NOTIFIKASI</span>
+                @if($bellCount > 0)
+                  <span class="badge" style="font-size: 10px;">{{ $bellCount }} aktif</span>
+                @endif
+              </div>
+              @if(empty($bellItems))
+                <div style="padding: 16px 14px; text-align: center;">
+                  <p class="text-xs text-muted">Tidak ada notifikasi baru.</p>
+                </div>
+              @else
+                <div style="display: flex; flex-direction: column;">
+                  @foreach($bellItems as $item)
+                    <a href="{{ $item['url'] }}" style="padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); text-decoration: none; display: block; transition: background-color 0.15s;" onmouseover="this.style.backgroundColor='#faf7f2'" onmouseout="this.style.backgroundColor='transparent'">
+                      <p class="text-xs font-bold" style="color: {{ $item['type'] === 'danger' ? '#991b1b' : 'var(--text-dark)' }};">{{ $item['label'] }}</p>
+                      <p class="text-xs text-muted" style="margin-top: 2px;">{{ $item['desc'] }}</p>
+                    </a>
+                  @endforeach
+                </div>
+              @endif
+            </div>
+          </div>
           <span class="topbar-divider"></span>
         @endif
 
@@ -249,6 +322,21 @@
       sidebar.classList.toggle('is-open', open);
       backdrop.classList.toggle('is-open', open);
     }
+
+    function toggleBellDropdown(event) {
+      event.stopPropagation();
+      const dropdown = document.getElementById('topbarBellDropdown');
+      if (!dropdown) return;
+      dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    }
+
+    document.addEventListener('click', function (event) {
+      const wrapper = document.getElementById('topbarBellWrapper');
+      const dropdown = document.getElementById('topbarBellDropdown');
+      if (wrapper && dropdown && !wrapper.contains(event.target)) {
+        dropdown.style.display = 'none';
+      }
+    });
 
     (function () {
       const header = document.querySelector('.top-header');

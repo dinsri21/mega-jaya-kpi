@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Assessment;
 use App\Models\AssessmentPeriod;
 use App\Models\Department;
+use App\Models\SpvEvaluation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,6 +38,7 @@ class DashboardController extends Controller
     private function adminDashboard(User $user, ?AssessmentPeriod $activePeriod): View
     {
         $totalEmployees = User::where('role', User::ROLE_KARYAWAN)->where('is_active', true)->count();
+        $totalSupervisors = User::where('role', User::ROLE_SUPERVISOR)->where('is_active', true)->count();
         $totalDepartments = Department::where('is_active', true)->count();
 
         $completedCount = 0;
@@ -66,16 +68,22 @@ class DashboardController extends Controller
             return $dept;
         });
 
+        [$chartLabels, $chartDatasets, $spvChartDatasets] = $this->buildDepartmentTrendCharts($departments);
+
         return view('dashboard.admin', compact(
             'user',
             'activePeriod',
             'totalEmployees',
+            'totalSupervisors',
             'totalDepartments',
             'completedCount',
             'pendingCount',
             'avgScore',
             'recentAssessments',
-            'departments'
+            'departments',
+            'chartLabels',
+            'chartDatasets',
+            'spvChartDatasets'
         ));
     }
 
@@ -115,8 +123,31 @@ class DashboardController extends Controller
             ];
         });
 
-        // Data grafik garis perkembangan rata-rata nilai setiap departemen per periode bulanan
+        [$chartLabels, $chartDatasets, $spvChartDatasets] = $this->buildDepartmentTrendCharts($departments);
+
+        $overallAvg = round((float) (Assessment::where('status', Assessment::STATUS_COMPLETED)->avg('final_score') ?? 0), 1);
+
+        return view('dashboard.manager', compact(
+            'user',
+            'activePeriod',
+            'latestPeriod',
+            'totalEmployees',
+            'overallAvg',
+            'departmentStats',
+            'chartLabels',
+            'chartDatasets',
+            'spvChartDatasets'
+        ));
+    }
+
+    /**
+     * Bangun dataset grafik garis bulanan untuk Performa Departemen dan Evaluasi Supervisor.
+     */
+    private function buildDepartmentTrendCharts($departments): array
+    {
+        $periods = AssessmentPeriod::orderBy('year')->orderBy('month')->get();
         $chartLabels = $periods->pluck('name')->values();
+
         $chartDatasets = $departments->map(function ($dept) use ($periods) {
             $data = $periods->map(function ($period) use ($dept) {
                 $avg = Assessment::where('period_id', $period->id)
@@ -133,18 +164,22 @@ class DashboardController extends Controller
             ];
         })->values();
 
-        $overallAvg = round((float) (Assessment::where('status', Assessment::STATUS_COMPLETED)->avg('final_score') ?? 0), 1);
+        $spvChartDatasets = $departments->map(function ($dept) use ($periods) {
+            $data = $periods->map(function ($period) use ($dept) {
+                $avg = SpvEvaluation::where('period_id', $period->id)
+                    ->where('department_id', $dept->id)
+                    ->avg('final_score');
+                return $avg !== null ? round((float) $avg, 1) : null;
+            });
 
-        return view('dashboard.manager', compact(
-            'user',
-            'activePeriod',
-            'latestPeriod',
-            'totalEmployees',
-            'overallAvg',
-            'departmentStats',
-            'chartLabels',
-            'chartDatasets'
-        ));
+            return [
+                'department_id' => $dept->id,
+                'label' => $dept->supervisor?->name ?? $dept->name,
+                'data' => $data,
+            ];
+        })->values();
+
+        return [$chartLabels, $chartDatasets, $spvChartDatasets];
     }
 
     private function supervisorDashboard(User $user, ?AssessmentPeriod $activePeriod): View
@@ -173,6 +208,38 @@ class DashboardController extends Controller
 
         $pendingMembers = $teamMembers->reject(fn ($m) => $completedIds->contains($m->id));
 
+        $periods = AssessmentPeriod::whereIn('status', [
+                AssessmentPeriod::STATUS_OPEN,
+                AssessmentPeriod::STATUS_CLOSED,
+            ])
+            ->orderBy('year')
+            ->orderBy('month')
+            ->get();
+
+        $teamChartLabels = $periods->pluck('name')->values();
+        $teamChartDatasets = collect();
+
+        if ($department && $periods->isNotEmpty()) {
+            $deptAssessments = Assessment::where('department_id', $department->id)
+                ->whereIn('period_id', $periods->pluck('id'))
+                ->where('status', Assessment::STATUS_COMPLETED)
+                ->get()
+                ->groupBy('employee_id');
+
+            $teamChartDatasets = $teamMembers->map(function ($emp) use ($periods, $deptAssessments) {
+                $empMap = $deptAssessments->get($emp->id, collect())->keyBy('period_id');
+                $data = $periods->map(function ($period) use ($empMap) {
+                    $a = $empMap->get($period->id);
+                    return $a ? round((float) $a->final_score, 1) : null;
+                });
+
+                return [
+                    'label' => $emp->name,
+                    'data' => $data,
+                ];
+            })->values();
+        }
+
         return view('dashboard.supervisor', compact(
             'user',
             'activePeriod',
@@ -180,7 +247,9 @@ class DashboardController extends Controller
             'teamMembers',
             'completedIds',
             'pendingMembers',
-            'avgScore'
+            'avgScore',
+            'teamChartLabels',
+            'teamChartDatasets'
         ));
     }
 

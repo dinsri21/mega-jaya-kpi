@@ -33,7 +33,12 @@
             <tbody>
               @foreach($departments as $dept)
                 <tr>
-                  <td><a href="{{ route('departments.show', $dept) }}" class="font-bold" style="font-size: 14px; text-decoration: none;">{{ $dept->name }}</a></td>
+                  <td>
+                    <a href="{{ route('departments.show', $dept) }}" class="font-bold" style="font-size: 14px; text-decoration: none;">{{ $dept->name }}</a>
+                    @if(!$dept->is_active)
+                      <span class="badge" style="margin-left: 6px; background: #fee2e2; color: #991b1b;">Nonaktif</span>
+                    @endif
+                  </td>
                   <td><span class="badge" style="background-color: var(--bg-dark); color: var(--text-light); border-color: var(--bg-dark);">{{ $dept->code }}</span></td>
                   <td><strong>{{ $dept->employees_count }}</strong> orang</td>
                   <td>
@@ -44,9 +49,18 @@
                     @endif
                   </td>
                   <td>
-                    <div style="display: flex; gap: 6px; align-items: center;">
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                       <a href="{{ route('departments.show', $dept) }}" class="btn btn-primary btn-sm">Detail</a>
                       <a href="{{ route('departments.edit', $dept) }}" class="btn btn-outline btn-sm">Ubah</a>
+                      <form action="{{ route('departments.destroy', $dept) }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="button"
+                                class="btn btn-danger btn-sm"
+                                onclick="openDeleteDeptModal(this.closest('form'), '{{ e($dept->name) }}')">
+                          Hapus
+                        </button>
+                      </form>
                     </div>
                   </td>
                 </tr>
@@ -75,6 +89,15 @@
               <div class="employee-mobile-actions">
                 <a href="{{ route('departments.show', $dept) }}" class="btn btn-primary btn-sm">Detail →</a>
                 <a href="{{ route('departments.edit', $dept) }}" class="btn btn-outline btn-sm">Ubah</a>
+                <form action="{{ route('departments.destroy', $dept) }}" method="POST">
+                  @csrf
+                  @method('DELETE')
+                  <button type="button"
+                          class="btn btn-danger btn-sm"
+                          onclick="openDeleteDeptModal(this.closest('form'), '{{ e($dept->name) }}')">
+                    Hapus
+                  </button>
+                </form>
               </div>
             </div>
           @endforeach
@@ -112,4 +135,44 @@
       </form>
     </div>
   </div>
+
+  <div id="deleteDeptModal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(34, 24, 18, 0.48); align-items: center; justify-content: center; padding: 16px;">
+    <div class="card" style="max-width: 420px; width: 100%; margin: 0; box-shadow: 0 20px 45px rgba(0,0,0,0.2);">
+      <p class="page-eyebrow" style="margin-bottom: 6px;">KONFIRMASI HAPUS</p>
+      <h3 class="text-lg font-bold" style="margin-bottom: 8px;">Hapus Departemen?</h3>
+      <p id="deleteDeptModalMessage" class="text-sm text-muted" style="margin-bottom: 20px;"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-outline" onclick="closeDeleteDeptModal()">Batal</button>
+        <button type="button" class="btn btn-danger" onclick="confirmDeleteDept()">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
 @endsection
+
+@push('scripts')
+<script>
+  let pendingDeleteDeptForm = null;
+
+  function openDeleteDeptModal(form, deptName) {
+    pendingDeleteDeptForm = form;
+    document.getElementById('deleteDeptModalMessage').textContent =
+      `Anda yakin ingin menghapus departemen "${deptName}"? Departemen hanya dapat dihapus jika belum memiliki karyawan atau riwayat penilaian.`;
+    document.getElementById('deleteDeptModal').style.display = 'flex';
+  }
+
+  function closeDeleteDeptModal() {
+    pendingDeleteDeptForm = null;
+    document.getElementById('deleteDeptModal').style.display = 'none';
+  }
+
+  function confirmDeleteDept() {
+    if (pendingDeleteDeptForm) {
+      pendingDeleteDeptForm.submit();
+    }
+  }
+
+  document.getElementById('deleteDeptModal')?.addEventListener('click', function (e) {
+    if (e.target === this) closeDeleteDeptModal();
+  });
+</script>
+@endpush

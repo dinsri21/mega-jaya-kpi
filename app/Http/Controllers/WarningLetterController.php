@@ -55,7 +55,7 @@ class WarningLetterController extends Controller
         }
 
         $warningLetters = $query->get();
-        $departments = $user->hasRole(User::ROLE_ADMIN_HRD, User::ROLE_MANAGER_HRD)
+        $departments = $user->hasRole(User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN_HRD, User::ROLE_MANAGER_HRD)
             ? Department::where('is_active', true)->orderBy('name')->get()
             : collect();
 
@@ -146,5 +146,22 @@ class WarningLetterController extends Controller
 
         return redirect()->route('warning-letters.index')
             ->with('status', "{$levelLabel} untuk {$employee->name} berhasil diterbitkan (berlaku s/d {$expiredDate->format('d/m/Y')}).");
+    }
+
+    /**
+     * Super Admin & Admin HRD: Hapus Surat Peringatan jika terjadi kesalahan input.
+     */
+    public function destroy(Request $request, WarningLetter $warningLetter): RedirectResponse
+    {
+        if (! $request->user()->hasRole(User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN_HRD)) {
+            abort(403, 'Anda tidak berwenang menghapus Surat Peringatan.');
+        }
+
+        $employeeName = $warningLetter->employee?->name ?? 'Karyawan';
+        $levelLabel = $warningLetter->level_label;
+        $warningLetter->delete();
+
+        return redirect()->route('warning-letters.index')
+            ->with('status', "Surat Peringatan ({$levelLabel}) untuk {$employeeName} berhasil dihapus.");
     }
 }

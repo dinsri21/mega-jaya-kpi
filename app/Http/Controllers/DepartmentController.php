@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Assessment;
 use App\Models\AssessmentPeriod;
 use App\Models\Department;
+use App\Models\SpvEvaluation;
 use App\Models\User;
+use App\Models\WarningLetter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -157,5 +159,30 @@ class DepartmentController extends Controller
             'chartLabels',
             'chartDatasets'
         ));
+    }
+
+    public function destroy(Department $department): RedirectResponse
+    {
+        if (User::where('department_id', $department->id)->exists()) {
+            return back()->withErrors([
+                'department' => "Departemen {$department->name} tidak dapat dihapus karena masih memiliki data karyawan/SPV.",
+            ]);
+        }
+
+        $hasAssessments = Assessment::where('department_id', $department->id)->exists();
+        $hasSpvEvals = SpvEvaluation::where('department_id', $department->id)->exists();
+        $hasWarnings = WarningLetter::where('department_id', $department->id)->exists();
+
+        if ($hasAssessments || $hasSpvEvals || $hasWarnings) {
+            return back()->withErrors([
+                'department' => "Departemen {$department->name} tidak dapat dihapus karena sudah memiliki riwayat penilaian/SP.",
+            ]);
+        }
+
+        $name = $department->name;
+        $department->delete();
+
+        return redirect()->route('departments.index')
+            ->with('status', "Departemen {$name} berhasil dihapus.");
     }
 }

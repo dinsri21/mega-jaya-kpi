@@ -53,11 +53,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
         Route::get('/departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');
         Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+        Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
 
         Route::get('/periods', [PeriodController::class, 'index'])->name('periods.index');
         Route::post('/periods', [PeriodController::class, 'store'])->name('periods.store');
         Route::post('/periods/{period}/open', [PeriodController::class, 'open'])->name('periods.open');
         Route::post('/periods/{period}/close', [PeriodController::class, 'close'])->name('periods.close');
+        Route::delete('/periods/{period}', [PeriodController::class, 'destroy'])->name('periods.destroy');
     });
 
     // Super Admin & Admin HRD: Kelola Karyawan & Akun (pembatasan role dicek di EmployeeController)
@@ -108,5 +110,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:supervisor')->group(function () {
         Route::get('/warning-letters/create', [WarningLetterController::class, 'create'])->name('warning-letters.create');
         Route::post('/warning-letters', [WarningLetterController::class, 'store'])->name('warning-letters.store');
+    });
+    Route::middleware('role:super_admin,admin_hrd')->group(function () {
+        Route::delete('/warning-letters/{warningLetter}', [WarningLetterController::class, 'destroy'])->name('warning-letters.destroy');
     });
 });

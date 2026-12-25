@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Hasil Evaluasi SPV')
+@section('title', 'Hasil Evaluasi Supervisor')
 
 @section('content')
   <div class="page-head">
     <div>
-      <p class="page-eyebrow">HASIL EVALUASI TIM (ANONIM)</p>
-      <h1 class="page-title">Hasil Evaluasi SPV</h1>
-      <p class="page-subtitle">Ringkasan hasil evaluasi kepemimpinan dari anggota tim Anda secara anonim.</p>
+      <p class="page-eyebrow">HASIL EVALUASI TIM</p>
+      <h1 class="page-title">Hasil Evaluasi Supervisor</h1>
+      <p class="page-subtitle">Ringkasan hasil evaluasi kepemimpinan dari anggota tim Anda.</p>
     </div>
   </div>
 
@@ -27,7 +27,7 @@
     <div class="card">
       <div class="empty-state">
         <p class="font-semibold">Belum Ada Hasil Evaluasi</p>
-        <p class="text-xs text-muted" style="margin-top: 4px;">Belum ada evaluasi anonim yang masuk untuk periode yang dipilih.</p>
+        <p class="text-xs text-muted" style="margin-top: 4px;">Belum ada evaluasi yang masuk untuk periode yang dipilih.</p>
       </div>
     </div>
   @else
@@ -45,12 +45,12 @@
       <div class="stat-card">
         <p class="text-xs text-muted">Jumlah Penilai</p>
         <p class="stat-value">{{ $totalResponses }}</p>
-        <p class="text-xs text-muted">Responden Anonim</p>
+        <p class="text-xs text-muted">Responden</p>
       </div>
     </div>
 
     <div class="card" style="margin-bottom: 20px;">
-      <h2 class="text-lg" style="margin-bottom: 16px;">Rincian Rata-Rata per Indikator SPV</h2>
+      <h2 class="text-lg" style="margin-bottom: 16px;">Rincian Rata-Rata per Indikator Supervisor</h2>
       <div class="table-responsive">
         <table class="data-table">
           <thead>
@@ -79,14 +79,14 @@
     </div>
 
     <div class="card">
-      <h2 class="text-lg" style="margin-bottom: 14px;">Masukan & Catatan Anonim</h2>
+      <h2 class="text-lg" style="margin-bottom: 14px;">Masukan & Catatan</h2>
       @if($anonymousNotes->isEmpty())
         <p class="text-sm text-muted">Tidak ada catatan tambahan dari responden pada periode ini.</p>
       @else
         <div style="display: flex; flex-direction: column; gap: 10px;">
           @foreach($anonymousNotes as $note)
             <div style="padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 8px; background: #faf9f6;">
-              <p class="text-xs text-muted" style="margin-bottom: 4px;">Responden Anonim</p>
+              <p class="text-xs text-muted" style="margin-bottom: 4px;">Anggota Tim</p>
               <p class="text-sm">{{ $note }}</p>
             </div>
           @endforeach

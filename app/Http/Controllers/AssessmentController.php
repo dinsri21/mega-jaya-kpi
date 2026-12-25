@@ -7,6 +7,8 @@ use App\Models\AssessmentDetail;
 use App\Models\AssessmentPeriod;
 use App\Models\Department;
 use App\Models\KpiIndicator;
+use App\Models\SpvEvaluation;
+use App\Models\SpvIndicator;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -18,37 +20,50 @@ use Illuminate\View\View;
 class AssessmentController extends Controller
 {
     /**
-     * Supervisor: Daftar karyawan departemen yang menjadi tanggung jawabnya pada periode terbuka.
+     * Supervisor: Daftar karyawan departemen pada periode terbuka maupun riwayat periode ditutup.
      */
     public function team(Request $request): View
     {
         $supervisor = $request->user();
         $department = $supervisor->supervisedDepartment;
 
-        $openPeriods = AssessmentPeriod::where('status', AssessmentPeriod::STATUS_OPEN)
+        $availablePeriods = AssessmentPeriod::whereIn('status', [
+                AssessmentPeriod::STATUS_OPEN,
+                AssessmentPeriod::STATUS_CLOSED,
+            ])
             ->orderByDesc('year')
             ->orderByDesc('month')
             ->get();
 
-        $selectedPeriodId = $request->query('period_id', $openPeriods->first()?->id);
-        $selectedPeriod = $openPeriods->firstWhere('id', $selectedPeriodId) ?? $openPeriods->first();
+        $defaultPeriod = $availablePeriods->firstWhere('status', AssessmentPeriod::STATUS_OPEN)
+            ?? $availablePeriods->first();
+
+        $selectedPeriodId = $request->query('period_id', $defaultPeriod?->id);
+        $selectedPeriod = $availablePeriods->firstWhere('id', (int) $selectedPeriodId) ?? $defaultPeriod;
 
         $employees = collect();
         $assessmentsByEmployee = collect();
 
         if ($department) {
-            $employees = User::where('department_id', $department->id)
-                ->where('role', User::ROLE_KARYAWAN)
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get();
-
             if ($selectedPeriod) {
                 $assessmentsByEmployee = Assessment::where('period_id', $selectedPeriod->id)
                     ->where('department_id', $department->id)
                     ->get()
                     ->keyBy('employee_id');
             }
+
+            $assessedIds = $assessmentsByEmployee->keys()->all();
+
+            $employees = User::where('department_id', $department->id)
+                ->where('role', User::ROLE_KARYAWAN)
+                ->where(function ($q) use ($selectedPeriod, $assessedIds) {
+                    $q->where('is_active', true);
+                    if ($selectedPeriod && $selectedPeriod->isClosed() && ! empty($assessedIds)) {
+                        $q->orWhereIn('id', $assessedIds);
+                    }
+                })
+                ->orderBy('name')
+                ->get();
         }
 
         $completedCount = $assessmentsByEmployee->where('status', Assessment::STATUS_COMPLETED)->count();
@@ -56,7 +71,7 @@ class AssessmentController extends Controller
 
         return view('assessments.team', compact(
             'department',
-            'openPeriods',
+            'availablePeriods',
             'selectedPeriod',
             'employees',
             'assessmentsByEmployee',
@@ -334,6 +349,56 @@ class AssessmentController extends Controller
         $pendingCount = $rows->count() - $completedCount;
         $avgScore = $completedCount > 0 ? round((float) $completedRows->avg('final_score'), 1) : 0;
 
+        // Akumulasi Evaluasi SPV (Anonim) untuk periode & departemen terpilih
+        $activeTab = $request->query('tab', 'karyawan');
+        $spvIndicators = SpvIndicator::orderBy('sort_order')->get();
+        $spvEvaluationsBySpv = collect();
+        if ($selectedPeriod) {
+            $spvEvaluationsBySpv = SpvEvaluation::with(['supervisor', 'department', 'details'])
+                ->where('period_id', $selectedPeriod->id)
+                ->when($departmentId, fn ($q) => $q->where('department_id', (int) $departmentId))
+                ->get()
+                ->groupBy('supervisor_id');
+        }
+
+        $targetDepartments = $departments->when($departmentId, fn ($c) => $c->where('id', (int) $departmentId));
+        $spvRows = collect();
+
+        foreach ($targetDepartments as $dept) {
+            $spv = $dept->supervisor;
+            if (! $spv) {
+                continue;
+            }
+            $evals = $spvEvaluationsBySpv->get($spv->id, collect());
+            $count = $evals->count();
+            $spvAvg = $count > 0 ? round((float) $evals->avg('final_score'), 1) : null;
+            $spvCat = $spvAvg !== null ? KpiIndicator::categoryFromFinalScore($spvAvg) : null;
+
+            $allDetails = $evals->flatMap->details;
+            $indicatorStats = $spvIndicators->map(function ($ind) use ($allDetails) {
+                $indRows = $allDetails->where('spv_indicator_id', $ind->id);
+                return [
+                    'name' => $ind->name,
+                    'weight' => $ind->weight,
+                    'avg_score' => $indRows->isNotEmpty() ? round((float) $indRows->avg('score'), 2) : 0,
+                    'avg_converted' => $indRows->isNotEmpty() ? round((float) $indRows->avg('converted_score'), 1) : 0,
+                ];
+            })->values();
+
+            $spvRows->push((object) [
+                'supervisor' => $spv,
+                'department' => $dept,
+                'responses_count' => $count,
+                'avg_score' => $spvAvg,
+                'category' => $spvCat,
+                'indicator_stats' => $indicatorStats,
+                'anonymous_notes' => $evals->pluck('notes')->filter()->values(),
+            ]);
+        }
+
+        $evaluatedSpvRows = $spvRows->where('responses_count', '>', 0);
+        $spvAvgScore = $evaluatedSpvRows->isNotEmpty() ? round((float) $evaluatedSpvRows->avg('avg_score'), 1) : 0;
+
         return compact(
             'periods',
             'departments',
@@ -341,10 +406,13 @@ class AssessmentController extends Controller
             'selectedDepartment',
             'periodId',
             'departmentId',
+            'activeTab',
             'rows',
             'completedCount',
             'pendingCount',
-            'avgScore'
+            'avgScore',
+            'spvRows',
+            'spvAvgScore'
         );
     }
 }

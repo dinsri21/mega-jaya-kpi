@@ -100,4 +100,25 @@ class PeriodController extends Controller
         return redirect()->route('periods.index')
             ->with('status', "Periode {$period->name} telah ditutup dan hasil tersimpan sebagai riwayat.");
     }
+
+    public function destroy(AssessmentPeriod $period): RedirectResponse
+    {
+        if ($period->status !== AssessmentPeriod::STATUS_DRAFT) {
+            return back()->withErrors([
+                'period' => "Periode {$period->name} tidak dapat dihapus karena statusnya bukan Draft.",
+            ]);
+        }
+
+        if (Assessment::where('period_id', $period->id)->exists()) {
+            return back()->withErrors([
+                'period' => "Periode {$period->name} tidak dapat dihapus karena sudah memiliki data penilaian.",
+            ]);
+        }
+
+        $name = $period->name;
+        $period->delete();
+
+        return redirect()->route('periods.index')
+            ->with('status', "Periode Draft {$name} berhasil dihapus.");
+    }
 }

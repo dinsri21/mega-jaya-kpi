@@ -68,6 +68,9 @@
               <th>Tanggal Berakhir</th>
               <th>Lampiran</th>
               <th>Catatan</th>
+              @if($user->hasRole('super_admin', 'admin_hrd'))
+                <th>Aksi</th>
+              @endif
             </tr>
           </thead>
           <tbody>
@@ -95,6 +98,19 @@
                 <td style="max-width: 260px;">
                   <span class="text-xs">{{ $sp->notes ?: '—' }}</span>
                 </td>
+                @if($user->hasRole('super_admin', 'admin_hrd'))
+                  <td>
+                    <form action="{{ route('warning-letters.destroy', $sp) }}" method="POST" class="delete-sp-form">
+                      @csrf
+                      @method('DELETE')
+                      <button type="button"
+                              class="btn btn-danger btn-sm"
+                              onclick="openDeleteSpModal(this.closest('form'), '{{ e($sp->level_label) }}', '{{ e($sp->employee?->name ?? 'karyawan ini') }}')">
+                        Hapus
+                      </button>
+                    </form>
+                  </td>
+                @endif
               </tr>
             @endforeach
           </tbody>
@@ -102,4 +118,49 @@
       </div>
     @endif
   </div>
+
+  @if($user->hasRole('super_admin', 'admin_hrd'))
+    <div id="deleteSpModal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(34, 24, 18, 0.48); align-items: center; justify-content: center; padding: 16px;">
+      <div class="card" style="max-width: 420px; width: 100%; margin: 0; box-shadow: 0 20px 45px rgba(0,0,0,0.2);">
+        <p class="page-eyebrow" style="margin-bottom: 6px;">KONFIRMASI HAPUS</p>
+        <h3 class="text-lg font-bold" style="margin-bottom: 8px;">Hapus Surat Peringatan?</h3>
+        <p id="deleteSpModalMessage" class="text-sm text-muted" style="margin-bottom: 20px;"></p>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-outline" onclick="closeDeleteSpModal()">Batal</button>
+          <button type="button" class="btn btn-danger" onclick="confirmDeleteSp()">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+  @endif
 @endsection
+
+@if($user->hasRole('super_admin', 'admin_hrd'))
+  @push('scripts')
+  <script>
+    let pendingDeleteSpForm = null;
+
+    function openDeleteSpModal(form, levelLabel, employeeName) {
+      pendingDeleteSpForm = form;
+      document.getElementById('deleteSpModalMessage').textContent =
+        `Anda yakin ingin menghapus ${levelLabel} untuk ${employeeName}? Data yang dihapus tidak dapat dikembalikan.`;
+      const modal = document.getElementById('deleteSpModal');
+      modal.style.display = 'flex';
+    }
+
+    function closeDeleteSpModal() {
+      pendingDeleteSpForm = null;
+      document.getElementById('deleteSpModal').style.display = 'none';
+    }
+
+    function confirmDeleteSp() {
+      if (pendingDeleteSpForm) {
+        pendingDeleteSpForm.submit();
+      }
+    }
+
+    document.getElementById('deleteSpModal')?.addEventListener('click', function (e) {
+      if (e.target === this) closeDeleteSpModal();
+    });
+  </script>
+  @endpush
+@endif

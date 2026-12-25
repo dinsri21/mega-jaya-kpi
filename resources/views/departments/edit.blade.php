@@ -10,7 +10,7 @@
     <a href="{{ route('departments.index') }}" class="btn btn-outline">← Kembali</a>
   </div>
 
-  <div class="card" style="max-width: 560px;">
+  <div class="card">
     <form action="{{ route('departments.update', $department) }}" method="POST">
       @csrf
       @method('PUT')
@@ -34,6 +34,14 @@
               {{ $sup->name }} ({{ $sup->nik }})
             </option>
           @endforeach
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="is_active">Status Departemen</label>
+        <select id="is_active" name="is_active" class="form-control">
+          <option value="1" {{ old('is_active', $department->is_active ? '1' : '0') == '1' ? 'selected' : '' }}>Aktif</option>
+          <option value="0" {{ old('is_active', $department->is_active ? '1' : '0') == '0' ? 'selected' : '' }}>Nonaktif</option>
         </select>
       </div>
 

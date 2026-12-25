@@ -50,7 +50,7 @@
 
   <div class="card" style="margin-bottom: 18px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
-      <h2 class="text-lg">Indikator Evaluasi SPV (Anonim)</h2>
+      <h2 class="text-lg">Indikator Evaluasi Supervisor</h2>
       <span class="badge">{{ $spvIndicators->count() }} Indikator Tetap</span>
     </div>
 
@@ -68,7 +68,7 @@
     @endforeach
 
     <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 14px; font-weight: 700;">
-      <span>Total Bobot Evaluasi SPV</span>
+      <span>Total Bobot Evaluasi Supervisor</span>
       <span class="text-xl">{{ $spvTotalWeight }}%</span>
     </div>
   </div>

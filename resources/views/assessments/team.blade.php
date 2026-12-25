@@ -6,7 +6,7 @@
     <div>
       <p class="page-eyebrow">PENILAIAN TIM · {{ $department?->name ?? 'DEPARTEMEN' }}</p>
       <h1 class="page-title">Penilaian Kinerja Tim</h1>
-      <p class="page-subtitle">Berikan atau koreksi penilaian karyawan pada departemen Anda selama periode berstatus Terbuka.</p>
+      <p class="page-subtitle">Berikan atau koreksi penilaian saat periode Terbuka, atau lihat riwayat penilaian pada periode yang sudah Ditutup.</p>
     </div>
   </div>
 
@@ -14,28 +14,31 @@
     <div class="alert alert-warning">
       Anda belum ditetapkan sebagai Supervisor aktif pada departemen mana pun.
     </div>
-  @elseif($openPeriods->isEmpty())
+  @elseif($availablePeriods->isEmpty())
     <div class="empty-state">
-      <p class="font-semibold">Tidak Ada Periode Penilaian yang Terbuka</p>
-      <p class="text-xs text-muted" style="margin-top: 4px;">Penilaian hanya dapat dilakukan ketika Admin HRD telah membuka periode penilaian.</p>
+      <p class="font-semibold">Belum Ada Periode Penilaian</p>
+      <p class="text-xs text-muted" style="margin-top: 4px;">Penilaian dan riwayat akan tampil setelah Super Admin membuka periode penilaian.</p>
     </div>
   @else
     <div class="banner">
       <div>
-        <strong>Periode Aktif: {{ $selectedPeriod->name }}</strong>
+        <strong>
+          {{ $selectedPeriod->isOpen() ? 'Periode Aktif:' : 'Riwayat Periode (Ditutup):' }}
+          {{ $selectedPeriod->name }}
+        </strong>
         <p class="text-xs" style="margin-top: 2px;">
-          Selesai: <strong>{{ $completedCount }}</strong> · Belum dinilai (Pengingat): <strong>{{ $pendingCount }}</strong>
+          Selesai: <strong>{{ $completedCount }}</strong> · Belum dinilai: <strong>{{ $pendingCount }}</strong>
         </p>
       </div>
-      @if($openPeriods->count() > 1)
-        <form method="GET" action="{{ route('assessments.team') }}">
-          <select name="period_id" class="form-control" style="height: 36px; font-size: 12px;" onchange="this.form.submit()">
-            @foreach($openPeriods as $p)
-              <option value="{{ $p->id }}" {{ $p->id === $selectedPeriod->id ? 'selected' : '' }}>{{ $p->name }}</option>
-            @endforeach
-          </select>
-        </form>
-      @endif
+      <form method="GET" action="{{ route('assessments.team') }}">
+        <select name="period_id" class="form-control" style="height: 36px; font-size: 12px;" onchange="this.form.submit()">
+          @foreach($availablePeriods as $p)
+            <option value="{{ $p->id }}" {{ $p->id === $selectedPeriod->id ? 'selected' : '' }}>
+              {{ $p->name }} ({{ $p->isOpen() ? 'Terbuka' : 'Ditutup' }})
+            </option>
+          @endforeach
+        </select>
+      </form>
     </div>
 
     <div class="card">
@@ -79,9 +82,15 @@
                     @endif
                   </td>
                   <td>
-                    <a href="{{ route('assessments.edit', [$selectedPeriod, $emp]) }}" class="btn {{ $a && $a->status === 'completed' ? 'btn-outline' : 'btn-primary' }} btn-sm">
-                      {{ $a && $a->status === 'completed' ? 'Koreksi Nilai →' : 'Mulai Penilaian →' }}
-                    </a>
+                    @if($selectedPeriod->isOpen())
+                      <a href="{{ route('assessments.edit', [$selectedPeriod, $emp]) }}" class="btn {{ $a && $a->status === 'completed' ? 'btn-outline' : 'btn-primary' }} btn-sm">
+                        {{ $a && $a->status === 'completed' ? 'Koreksi Nilai →' : 'Mulai Penilaian →' }}
+                      </a>
+                    @elseif($a && $a->status === 'completed')
+                      <a href="{{ route('assessments.detail', $a) }}" class="btn btn-outline btn-sm">Lihat Rincian →</a>
+                    @else
+                      <span class="text-xs text-muted">—</span>
+                    @endif
                   </td>
                 </tr>
               @endforeach

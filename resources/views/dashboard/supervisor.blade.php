@@ -14,7 +14,7 @@
       </p>
       <div class="welcome-actions">
         <a href="{{ route('assessments.team') }}" class="btn btn-primary">Penilaian Tim →</a>
-        <a href="{{ route('spv-evaluation.results') }}" class="btn btn-outline">Hasil Evaluasi SPV</a>
+        <a href="{{ route('spv-evaluation.results') }}" class="btn btn-outline">Hasil Evaluasi Supervisor</a>
         <span class="welcome-date-pill">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           {{ $activePeriod?->name ?? 'Periode belum terbuka' }}
@@ -89,6 +89,25 @@
     </div>
   </div>
 
+  @if($department)
+    <div class="card" style="margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
+        <h2 class="text-lg">Performa Karyawan per Bulan</h2>
+        <a href="{{ route('assessments.team') }}" class="text-xs font-semibold" style="color: var(--primary); text-decoration: none;">Lihat Riwayat Penilaian</a>
+      </div>
+      <p class="text-xs text-muted" style="margin-bottom: 16px;">Tren nilai akhir KPI tiap karyawan di departemen {{ $department->name }} per periode bulanan (skala 0–100).</p>
+      @if($teamChartLabels->isEmpty() || $teamChartDatasets->isEmpty())
+        <div class="empty-state">
+          <p class="text-sm text-muted">Belum ada data riwayat penilaian karyawan pada departemen ini.</p>
+        </div>
+      @else
+        <div style="height: 270px;">
+          <canvas id="teamTrendChart"></canvas>
+        </div>
+      @endif
+    </div>
+  @endif
+
   <div class="grid-sidebar-right">
     <div class="card">
       <h2 class="text-lg" style="margin-bottom: 14px;">Pengingat: Belum Dinilai</h2>
@@ -122,3 +141,39 @@
     </div>
   </div>
 @endsection
+
+@if($department && $teamChartLabels->isNotEmpty() && $teamChartDatasets->isNotEmpty())
+  @push('scripts')
+  <script>
+    const teamCtx = document.getElementById('teamTrendChart');
+    const teamLabels = @json($teamChartLabels);
+    const teamDatasets = @json($teamChartDatasets);
+    const teamPalette = ['#4b342c', '#c78782', '#2e7d32', '#b45309', '#1d4ed8', '#7c3aed', '#0f766e', '#be123c'];
+
+    if (teamCtx) {
+      new Chart(teamCtx, {
+        type: 'line',
+        data: {
+          labels: teamLabels,
+          datasets: teamDatasets.map((ds, i) => ({
+            label: ds.label,
+            data: ds.data,
+            borderColor: teamPalette[i % teamPalette.length],
+            backgroundColor: teamPalette[i % teamPalette.length],
+            tension: 0.25,
+            spanGaps: true
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: { beginAtZero: true, max: 100 }
+          }
+        }
+      });
+    }
+  </script>
+  @endpush
+@endif

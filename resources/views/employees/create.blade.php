@@ -11,7 +11,7 @@
     <a href="{{ route('employees.index') }}" class="btn btn-outline">← Kembali</a>
   </div>
 
-  <div class="card" style="max-width: 680px;">
+  <div class="card">
     <form action="{{ route('employees.store') }}" method="POST">
       @csrf
 
@@ -28,7 +28,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="email">Email</label>
-          <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" required placeholder="nama@megajaya.co.id">
+          <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" required>
         </div>
       </div>
 
@@ -65,8 +65,8 @@
 
       <!-- PRD 11.3: Kolom SPV Penilai otomatis untuk role Karyawan, disembunyikan untuk role lain -->
       <div class="form-group" id="supervisor-auto-wrapper">
-        <label class="form-label" for="supervisor_preview">SPV Penilai (Otomatis)</label>
-        <input type="text" id="supervisor_preview" class="form-control" readonly placeholder="Pilih departemen untuk menampilkan SPV Penilai">
+        <label class="form-label" for="supervisor_preview">SPV</label>
+        <input type="text" id="supervisor_preview" class="form-control" readonly placeholder="Pilih departemen untuk menampilkan SPV">
       </div>
 
       <div style="display: flex; gap: 12px; margin-top: 24px;">

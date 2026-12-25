@@ -25,7 +25,7 @@
       </div>
     </div>
   @else
-    <div class="card" style="max-width: 720px;">
+    <div class="card">
       <form action="{{ route('warning-letters.store') }}" method="POST">
         @csrf
 

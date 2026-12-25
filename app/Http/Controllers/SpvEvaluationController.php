@@ -51,7 +51,7 @@ class SpvEvaluationController extends Controller
     public function store(Request $request, AssessmentPeriod $period): RedirectResponse
     {
         if ($period->status !== AssessmentPeriod::STATUS_OPEN) {
-            return back()->withErrors(['error' => 'Evaluasi SPV hanya dapat diisi pada periode yang sedang Terbuka.']);
+            return back()->withErrors(['error' => 'Evaluasi Supervisor hanya dapat diisi pada periode yang sedang Terbuka.']);
         }
 
         $user = $request->user()->load('department.supervisor');
@@ -64,13 +64,13 @@ class SpvEvaluationController extends Controller
 
         $hash = SpvEvaluation::makeEvaluatorHash($period->id, $user->id);
         if (SpvEvaluation::where('period_id', $period->id)->where('evaluator_hash', $hash)->exists()) {
-            return back()->withErrors(['error' => "Anda sudah mengirimkan evaluasi anonim untuk periode {$period->name}."]);
+            return back()->withErrors(['error' => "Anda sudah mengirimkan evaluasi untuk periode {$period->name}."]);
         }
 
         $indicators = SpvIndicator::orderBy('sort_order')->get();
 
         if ($indicators->isEmpty()) {
-            return back()->withErrors(['error' => 'Indikator evaluasi SPV belum tersedia.']);
+            return back()->withErrors(['error' => 'Indikator Evaluasi Supervisor belum tersedia.']);
         }
 
         $rules = [
@@ -124,7 +124,7 @@ class SpvEvaluationController extends Controller
         });
 
         return redirect()->route('spv-evaluation.index')
-            ->with('status', "Evaluasi anonim untuk SPV {$supervisor->name} pada periode {$period->name} berhasil dikirim.");
+            ->with('status', "Evaluasi untuk {$supervisor->name} pada periode {$period->name} berhasil dikirim.");
     }
 
     public function supervisorResults(Request $request): View

@@ -10,7 +10,7 @@
     <a href="{{ route('employees.index') }}" class="btn btn-outline">← Kembali</a>
   </div>
 
-  <div class="card" style="max-width: 680px;">
+  <div class="card">
     <form action="{{ route('employees.update', $employee) }}" method="POST">
       @csrf
       @method('PUT')

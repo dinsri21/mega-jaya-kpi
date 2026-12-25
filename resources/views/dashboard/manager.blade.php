@@ -87,23 +87,23 @@
 
   <div class="grid-sidebar-right" style="margin-bottom: 20px;">
     <div class="card">
-      <h2 class="text-lg">Performa Departemen</h2>
-      <p class="text-xs text-muted" style="margin-bottom: 16px;">Klik batang departemen untuk melihat detail karyawan.</p>
-      @if($departmentStats->isEmpty())
+      <h2 class="text-lg">Performa Departemen per Bulan</h2>
+      <p class="text-xs text-muted" style="margin-bottom: 16px;">Tren rata-rata nilai KPI tiap departemen per periode bulanan (skala 0–100).</p>
+      @if($chartLabels->isEmpty())
         <div class="empty-state">
-          <p class="text-sm text-muted">Belum ada data departemen.</p>
+          <p class="text-sm text-muted">Belum ada riwayat periode penilaian.</p>
         </div>
       @else
         <div style="height: 270px;">
-          <canvas id="deptAvgChart"></canvas>
+          <canvas id="deptTrendChart"></canvas>
         </div>
       @endif
     </div>
 
     <div class="card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-        <h2 class="text-lg">Action Required</h2>
-        <a href="{{ route('approvals.index') }}" class="text-xs font-semibold" style="text-decoration: underline;">Lihat Semua →</a>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px;">
+        <h2 class="text-lg">Aksi Cepat</h2>
+        <a href="{{ route('approvals.index') }}" class="text-xs font-semibold" style="color: var(--primary); text-decoration: none; white-space: nowrap; flex-shrink: 0;">Lihat Semua</a>
       </div>
       <div class="action-list">
         <a href="{{ route('approvals.index') }}" class="action-item">
@@ -126,7 +126,7 @@
             </span>
             <div>
               <p class="text-sm font-semibold">Rekap & Unduh Laporan</p>
-              <p class="text-xs text-muted">Export PDF & Excel hasil KPI</p>
+              <p class="text-xs text-muted">Unduh PDF & Excel hasil KPI</p>
             </div>
           </div>
           <span class="text-muted">›</span>
@@ -176,15 +176,18 @@
   </div>
 
   <div class="card" style="margin-bottom: 20px;">
-    <h2 class="text-lg">Perkembangan Rata-Rata Nilai per Departemen</h2>
-    <p class="text-xs text-muted" style="margin-bottom: 16px;">Tren bulanan berdasarkan data riwayat penilaian tersimpan (skala 0–100).</p>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
+      <h2 class="text-lg">Evaluasi Supervisor per Bulan</h2>
+      <a href="{{ route('assessments.recap', ['tab' => 'spv']) }}" class="text-xs font-semibold" style="color: var(--primary); text-decoration: none;">Lihat Rekap Supervisor</a>
+    </div>
+    <p class="text-xs text-muted" style="margin-bottom: 16px;">Tren rata-rata nilai evaluasi kepemimpinan supervisor tiap departemen per periode bulanan (skala 0–100).</p>
     @if($chartLabels->isEmpty())
       <div class="empty-state">
         <p class="text-sm text-muted">Belum ada riwayat periode penilaian.</p>
       </div>
     @else
       <div style="height: 260px;">
-        <canvas id="deptTrendChart"></canvas>
+        <canvas id="spvTrendChart"></canvas>
       </div>
     @endif
   </div>
@@ -229,64 +232,54 @@
 @push('scripts')
 @if($departmentStats->isNotEmpty())
 <script>
-  const deptStats = @json($departmentStats);
-  const deptDetailBaseUrl = @json(url('/departments'));
-
-  const avgCtx = document.getElementById('deptAvgChart');
-  if (avgCtx) {
-    new Chart(avgCtx, {
-      type: 'bar',
-      data: {
-        labels: deptStats.map(d => d.name),
-        datasets: [{
-          label: 'Rata-Rata Nilai (0-100)',
-          data: deptStats.map(d => d.avg_score),
-          backgroundColor: '#4b342c',
-          borderRadius: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        onClick: (_, elements) => {
-          if (elements.length > 0) {
-            const dept = deptStats[elements[0].index];
-            window.location.href = `${deptDetailBaseUrl}/${dept.id}`;
-          }
-        },
-        scales: {
-          y: { beginAtZero: true, max: 100 }
-        }
-      }
-    });
-  }
-
   const trendCtx = document.getElementById('deptTrendChart');
   const chartLabels = @json($chartLabels);
   const chartDatasets = @json($chartDatasets);
+  const spvChartDatasets = @json($spvChartDatasets);
   const palette = ['#4b342c', '#c78782', '#2e7d32', '#b45309', '#1d4ed8', '#7c3aed'];
+
+  function buildLineChartOptions() {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { beginAtZero: true, max: 100 }
+      }
+    };
+  }
+
+  function mapLineDatasets(datasets) {
+    return datasets.map((ds, i) => ({
+      label: ds.label,
+      data: ds.data,
+      borderColor: palette[i % palette.length],
+      backgroundColor: palette[i % palette.length],
+      tension: 0.25,
+      spanGaps: true
+    }));
+  }
 
   if (trendCtx && chartLabels.length > 0) {
     new Chart(trendCtx, {
       type: 'line',
       data: {
         labels: chartLabels,
-        datasets: chartDatasets.map((ds, i) => ({
-          label: ds.label,
-          data: ds.data,
-          borderColor: palette[i % palette.length],
-          backgroundColor: palette[i % palette.length],
-          tension: 0.25,
-          spanGaps: true
-        }))
+        datasets: mapLineDatasets(chartDatasets)
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { beginAtZero: true, max: 100 }
-        }
-      }
+      options: buildLineChartOptions()
+    });
+  }
+
+  const spvTrendCtx = document.getElementById('spvTrendChart');
+  if (spvTrendCtx && chartLabels.length > 0) {
+    new Chart(spvTrendCtx, {
+      type: 'line',
+      data: {
+        labels: chartLabels,
+        datasets: mapLineDatasets(spvChartDatasets)
+      },
+      options: buildLineChartOptions()
     });
   }
 </script>
