@@ -213,33 +213,6 @@
       </div>
     </header>
 
-    <div class="mobile-nav-bar">
-      <a href="{{ route('dashboard') }}" class="mobile-nav-btn {{ request()->routeIs('dashboard') ? 'active' : '' }}">Beranda</a>
-      @if($currentUser->hasRole('super_admin', 'admin_hrd', 'manager_hrd'))
-        <a href="{{ route('employees.index') }}" class="mobile-nav-btn {{ request()->routeIs('employees.*') ? 'active' : '' }}">Karyawan</a>
-      @endif
-      @if($currentUser->hasRole('manager_hrd'))
-        <a href="{{ route('approvals.index') }}" class="mobile-nav-btn {{ request()->routeIs('approvals.*') ? 'active' : '' }}">ACC Akun</a>
-      @endif
-      @if($currentUser->hasRole('super_admin'))
-        <a href="{{ route('departments.index') }}" class="mobile-nav-btn {{ request()->routeIs('departments.*') ? 'active' : '' }}">Departemen</a>
-        <a href="{{ route('periods.index') }}" class="mobile-nav-btn {{ request()->routeIs('periods.*') ? 'active' : '' }}">Periode</a>
-      @endif
-      <a href="{{ route('kpi.index') }}" class="mobile-nav-btn {{ request()->routeIs('kpi.*') ? 'active' : '' }}">KPI</a>
-      @if($currentUser->hasRole('supervisor'))
-        <a href="{{ route('assessments.team') }}" class="mobile-nav-btn {{ request()->routeIs('assessments.team', 'assessments.edit') ? 'active' : '' }}">Penilaian Tim</a>
-        <a href="{{ route('spv-evaluation.results') }}" class="mobile-nav-btn {{ request()->routeIs('spv-evaluation.results') ? 'active' : '' }}">Evaluasi SPV</a>
-      @endif
-      @if($currentUser->hasRole('super_admin', 'admin_hrd', 'manager_hrd'))
-        <a href="{{ route('assessments.recap') }}" class="mobile-nav-btn {{ request()->routeIs('assessments.recap') ? 'active' : '' }}">Rekap</a>
-      @endif
-      @if($currentUser->hasRole('karyawan'))
-        <a href="{{ route('assessments.my-results') }}" class="mobile-nav-btn {{ request()->routeIs('assessments.my-results', 'assessments.detail') ? 'active' : '' }}">Hasil Saya</a>
-        <a href="{{ route('spv-evaluation.index') }}" class="mobile-nav-btn {{ request()->routeIs('spv-evaluation.index') ? 'active' : '' }}">Evaluasi SPV</a>
-      @endif
-      <a href="{{ route('warning-letters.index') }}" class="mobile-nav-btn {{ request()->routeIs('warning-letters.*') ? 'active' : '' }}">SP</a>
-    </div>
-
     <main class="page-container">
       @if(session('status'))
         <div class="alert alert-success">{{ session('status') }}</div>

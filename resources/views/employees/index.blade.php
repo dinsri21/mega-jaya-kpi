@@ -14,8 +14,11 @@
   </div>
 
   <div class="card">
-    <form method="GET" action="{{ route('employees.index') }}" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-      <input type="text" name="search" value="{{ $search }}" class="form-control" style="max-width: 280px;" placeholder="Cari nama, Nomor ID, atau email...">
+    <form method="GET" action="{{ route('employees.index') }}" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+      <div style="display: flex; gap: 8px; flex: 1 1 260px; min-width: 0;">
+        <input type="text" name="search" value="{{ $search }}" class="form-control" style="flex: 1; min-width: 0;" placeholder="Cari nama, Nomor ID, atau email...">
+        <button type="submit" class="btn btn-primary" style="flex-shrink: 0;">Cari</button>
+      </div>
       <select name="department_id" class="form-control" style="max-width: 200px;" onchange="this.form.submit()">
         <option value="">Semua Departemen</option>
         @foreach($departments as $dept)
@@ -35,7 +38,6 @@
         <option value="inactive" {{ $statusFilter === 'inactive' ? 'selected' : '' }}>Nonaktif / Resign</option>
         <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>Semua Status</option>
       </select>
-      <button type="submit" class="btn btn-outline">Cari</button>
     </form>
 
     @if($users->isEmpty())
@@ -44,7 +46,7 @@
         <p class="text-xs text-muted" style="margin-top: 4px;">Silakan tambahkan data karyawan atau sesuaikan filter pencarian.</p>
       </div>
     @else
-      <div class="table-responsive">
+      <div class="table-responsive employee-desktop-table">
         <table class="data-table">
           <thead>
             <tr>
@@ -104,6 +106,67 @@
             @endforeach
           </tbody>
         </table>
+      </div>
+
+      <div class="employee-mobile-list">
+        @foreach($users as $emp)
+          <div class="employee-mobile-card">
+            <div class="employee-mobile-head">
+              <div style="min-width: 0;">
+                <a href="{{ route('employees.show', $emp) }}" class="font-bold" style="font-size: 14px; text-decoration: underline;">{{ $emp->name }}</a>
+                @if(!$emp->is_active)
+                  <div style="margin-top: 4px;">
+                    <span class="badge badge-danger">
+                      Nonaktif{{ $emp->resigned_at ? ' (' . $emp->resigned_at->format('d/m/Y') . ')' : '' }}
+                    </span>
+                  </div>
+                @endif
+              </div>
+              <span class="badge">{{ $emp->role_label }}</span>
+            </div>
+
+            <div class="employee-mobile-meta">
+              <div class="employee-mobile-meta-item">
+                <p class="employee-mobile-meta-label">Nomor ID</p>
+                <p class="employee-mobile-meta-value">{{ $emp->nik }}</p>
+              </div>
+              <div class="employee-mobile-meta-item">
+                <p class="employee-mobile-meta-label">Departemen</p>
+                <p class="employee-mobile-meta-value">{{ $emp->department?->name ?? '—' }}</p>
+              </div>
+              <div class="employee-mobile-meta-item" style="grid-column: span 2;">
+                <p class="employee-mobile-meta-label">Email</p>
+                <p class="employee-mobile-meta-value">{{ $emp->email }}</p>
+              </div>
+              @if($emp->role === 'karyawan')
+                <div class="employee-mobile-meta-item" style="grid-column: span 2;">
+                  <p class="employee-mobile-meta-label">SPV Penilai</p>
+                  <p class="employee-mobile-meta-value">{{ $emp->department?->supervisor?->name ?? 'Belum ditetapkan' }}</p>
+                </div>
+              @endif
+            </div>
+
+            <div class="employee-mobile-actions">
+              <a href="{{ route('employees.show', $emp) }}" class="btn btn-outline btn-sm">Detail</a>
+              @if(auth()->user()->hasRole('super_admin', 'admin_hrd') && (! $emp->isHighLevel() || auth()->user()->hasRole('super_admin')))
+                <a href="{{ route('employees.edit', $emp) }}" class="btn btn-outline btn-sm">Ubah</a>
+                @if(auth()->id() !== $emp->id)
+                  @if($emp->is_active)
+                    <form action="{{ route('employees.deactivate', $emp) }}" method="POST" onsubmit="return confirm('Nonaktifkan {{ $emp->name }} (resign)? Akun disembunyikan, namun riwayat penilaian tetap tersimpan.')">
+                      @csrf
+                      <button type="submit" class="btn btn-outline btn-sm" style="border-color: #d97706; color: #b45309;">Nonaktifkan</button>
+                    </form>
+                  @endif
+                  <form action="{{ route('employees.destroy', $emp) }}" method="POST" onsubmit="return confirm('HAPUS PERMANEN {{ $emp->name }}? Seluruh riwayat penilaian dan data terkait akan ikut terhapus permanen!')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                  </form>
+                @endif
+              @endif
+            </div>
+          </div>
+        @endforeach
       </div>
 
       @if($users->hasPages())

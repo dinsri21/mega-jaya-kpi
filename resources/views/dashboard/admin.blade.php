@@ -38,10 +38,10 @@
         </span>
         <div>
           <p class="stat-value" style="margin: 0;">{{ $totalEmployees }}</p>
-          <p class="stat-label">{{ $totalDepartments }} departemen aktif</p>
+          <p class="stat-label"><!--  -->Karyawan Aktif</p>
         </div>
       </div>
-      <span class="stat-tag">Karyawan</span>
+      <span class="stat-tag">{{ $totalDepartments }} Dept</span>
     </div>
 
     <div class="stat-card">
